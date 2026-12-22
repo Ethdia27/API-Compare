@@ -32,7 +32,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           version: pnpm version-packages
           publish: pnpm release
