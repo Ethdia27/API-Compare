@@ -29,7 +29,9 @@
     "docs:licenses": "node scripts/generate-third-party-notices.mjs",
     "openapi:export": "node packages/server/dist/export-openapi.js",
     "action:build": "node scripts/build-action.mjs",
+    "generate": "pnpm docs:rules && pnpm docs:licenses && pnpm openapi:export && pnpm action:build",
     "changeset": "changeset",
+    "version-packages": "changeset version && node scripts/sync-version.mjs && pnpm install --lockfile-only && pnpm build && pnpm generate",
     "release": "pnpm build && changeset publish"
   },
   "devDependencies": {

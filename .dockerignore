@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env*
+.git
+.github
+.apicompare
+action
+docs
+packages/server/public

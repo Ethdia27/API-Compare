@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!action/dist", "!**/drizzle/meta", "!examples/specs", "!packages/server/openapi.json"]
+    "includes": [
+      "**",
+      "!action/dist",
+      "!**/drizzle/meta",
+      "!packages/server/openapi.json",
+      "!docs/config.schema.json",
+      "!docs/rules.md",
+      "!THIRD_PARTY_NOTICES.md"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -36,7 +44,9 @@
   },
   "overrides": [
     {
-      "includes": ["apps/dashboard/src/styles.css"],
+      "includes": [
+        "apps/dashboard/src/styles.css"
+      ],
       "linter": {
         "rules": {
           "style": {

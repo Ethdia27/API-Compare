@@ -29451,7 +29451,7 @@ var require_verifier = __commonJS({
     module.exports = verifier;
     var Enum = require_enum();
     var util = require_util();
-    function invalid(field, expected) {
+    function invalid2(field, expected) {
       return field.name + ": " + expected + (field.repeated && expected !== "array" ? "[]" : field.map && expected !== "object" ? "{k:" + field.keyType + "}" : "") + " expected";
     }
     function genVerifyValue(gen, field, fieldIndex, ref) {
@@ -29459,10 +29459,10 @@ var require_verifier = __commonJS({
       if (resolvedType) {
         if (resolvedType instanceof Enum) {
           if (resolvedType._features.enum_type === "CLOSED") {
-            gen("switch(%s){", ref)("default:")("return%j", invalid(field, "enum value"));
+            gen("switch(%s){", ref)("default:")("return%j", invalid2(field, "enum value"));
             for (var keys = Object.keys(resolvedType.values), j = 0; j < keys.length; ++j) gen("case %i:", resolvedType.values[keys[j]]);
             gen("break")("}");
-          } else gen('if(typeof %s!=="number"||(%s|0)!==%s)', ref, ref, ref)("return%j", invalid(field, "enum value"));
+          } else gen('if(typeof %s!=="number"||(%s|0)!==%s)', ref, ref, ref)("return%j", invalid2(field, "enum value"));
         } else {
           gen("{")("var e=types[%i].verify(%s,q+1);", fieldIndex, ref)("if(e)")("return%j+e", field.name + ".")("}");
         }
@@ -29473,27 +29473,27 @@ var require_verifier = __commonJS({
           case "sint32":
           case "fixed32":
           case "sfixed32":
-            gen("if(!util.isInteger(%s))", ref)("return%j", invalid(field, "integer"));
+            gen("if(!util.isInteger(%s))", ref)("return%j", invalid2(field, "integer"));
             break;
           case "int64":
           case "uint64":
           case "sint64":
           case "fixed64":
           case "sfixed64":
-            gen("if(!util.isInteger(%s)&&!(%s&&util.isInteger(%s.low)&&util.isInteger(%s.high)))", ref, ref, ref, ref)("return%j", invalid(field, "integer|Long"));
+            gen("if(!util.isInteger(%s)&&!(%s&&util.isInteger(%s.low)&&util.isInteger(%s.high)))", ref, ref, ref, ref)("return%j", invalid2(field, "integer|Long"));
             break;
           case "float":
           case "double":
-            gen('if(typeof %s!=="number")', ref)("return%j", invalid(field, "number"));
+            gen('if(typeof %s!=="number")', ref)("return%j", invalid2(field, "number"));
             break;
           case "bool":
-            gen('if(typeof %s!=="boolean")', ref)("return%j", invalid(field, "boolean"));
+            gen('if(typeof %s!=="boolean")', ref)("return%j", invalid2(field, "boolean"));
             break;
           case "string":
-            gen("if(!util.isString(%s))", ref)("return%j", invalid(field, "string"));
+            gen("if(!util.isString(%s))", ref)("return%j", invalid2(field, "string"));
             break;
           case "bytes":
-            gen('if(!(%s&&typeof %s.length==="number"||util.isString(%s)))', ref, ref, ref)("return%j", invalid(field, "buffer"));
+            gen('if(!(%s&&typeof %s.length==="number"||util.isString(%s)))', ref, ref, ref)("return%j", invalid2(field, "buffer"));
             break;
         }
       }
@@ -29506,17 +29506,17 @@ var require_verifier = __commonJS({
         case "sint32":
         case "fixed32":
         case "sfixed32":
-          gen("if(!util.key32Re.test(%s))", ref)("return%j", invalid(field, "integer key"));
+          gen("if(!util.key32Re.test(%s))", ref)("return%j", invalid2(field, "integer key"));
           break;
         case "int64":
         case "uint64":
         case "sint64":
         case "fixed64":
         case "sfixed64":
-          gen("if(!util.key64Re.test(%s))", ref)("return%j", invalid(field, "integer|Long key"));
+          gen("if(!util.key64Re.test(%s))", ref)("return%j", invalid2(field, "integer|Long key"));
           break;
         case "bool":
-          gen("if(!util.key2Re.test(%s))", ref)("return%j", invalid(field, "boolean key"));
+          gen("if(!util.key2Re.test(%s))", ref)("return%j", invalid2(field, "boolean key"));
           break;
       }
       return gen;
@@ -29530,11 +29530,11 @@ var require_verifier = __commonJS({
         var field = mtype._fieldsArray[i].resolve(), ref = "m" + util.safeProp(field.name);
         if (field.optional) gen("if(%s!=null&&Object.hasOwnProperty.call(m,%j)){", ref, field.name);
         if (field.map) {
-          gen("if(!util.isObject(%s))", ref)("return%j", invalid(field, "object"))("var k=Object.keys(%s)", ref)("for(var i=0;i<k.length;++i){");
+          gen("if(!util.isObject(%s))", ref)("return%j", invalid2(field, "object"))("var k=Object.keys(%s)", ref)("for(var i=0;i<k.length;++i){");
           genVerifyKey(gen, field, "k[i]");
           genVerifyValue(gen, field, i, ref + "[k[i]]")("}");
         } else if (field.repeated) {
-          gen("if(!Array.isArray(%s))", ref)("return%j", invalid(field, "array"))("for(var i=0;i<%s.length;++i){", ref);
+          gen("if(!Array.isArray(%s))", ref)("return%j", invalid2(field, "array"))("for(var i=0;i<%s.length;++i){", ref);
           genVerifyValue(gen, field, i, ref + "[i]")("}");
         } else {
           if (field.partOf) {
@@ -33927,6 +33927,19 @@ function assign(candidates, threshold, margin = 0.05) {
   }
   return result;
 }
+function spellingSimilarity(a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row2 = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row2.push(
+        Math.min(previous[j] + 1, row2[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      );
+    }
+    previous = row2;
+  }
+  return 1 - previous[b.length] / Math.max(a.length, b.length, 1);
+}
 
 // packages/core/src/diff/types.ts
 var WIRE_GROUPS = [
@@ -35815,7 +35828,7 @@ var ComparisonError = class extends Error {
 function compareDocuments(oldDocument, newDocument, options) {
   if (oldDocument.format !== newDocument.format) {
     throw new ComparisonError(
-      `Cannot compare a ${oldDocument.format} document with a ${newDocument.format} document.`
+      `Versions in different formats cannot be compared: the old one was read as ${oldDocument.format}, the new one as ${newDocument.format}.`
     );
   }
   const ruleSet = options.rules instanceof RuleSet ? options.rules : new RuleSet(options.rules);
@@ -35880,7 +35893,10 @@ function compareDocuments(oldDocument, newDocument, options) {
     applyPolicyRules(change, policy);
     changes.push(change);
   }
-  const notices = applyIgnoreRules(changes, options.ignore ?? [], options.now ?? /* @__PURE__ */ new Date());
+  const notices = [
+    ...unknownRules(ruleSet, policy, [...options.ignore ?? [], ...options.annotations ?? []]),
+    ...applyIgnoreRules(changes, options.ignore ?? [], options.now ?? /* @__PURE__ */ new Date())
+  ];
   for (const change of changes) {
     for (const { match, ...annotation } of options.annotations ?? []) {
       if (matchesChange(match, change)) change.annotations.push(annotation);
@@ -35933,6 +35949,19 @@ function applyPolicyRules(change, policy) {
       ...change.assessments.slice(1)
     ];
   }
+}
+function unknownRules({ rules }, policy, exceptions) {
+  const custom2 = policy.customRules ?? [];
+  const known = [...rules, UNCLASSIFIED_RULE, ...custom2].map((r) => r.id);
+  const used = [...custom2, ...exceptions].flatMap(({ match }) => match.rule ?? []);
+  const unknown2 = new Set(
+    [...Object.keys(policy.rules ?? {}), ...used].filter((name2) => !known.some((id) => globMatch(name2, id)))
+  );
+  return [...unknown2].map((name2) => {
+    const similar = known.map((id) => ({ id, score: Math.max(nameSimilarity(name2, id), spellingSimilarity(name2, id)) })).sort((a, b) => b.score - a.score || compareStrings(a.id, b.id))[0];
+    const hint = similar && similar.score >= 0.5 ? ` Did you mean "${similar.id}"?` : "";
+    return `There is no rule "${name2}", so the settings for it have no effect.${hint}`;
+  });
 }
 function applyIgnoreRules(changes, rules, now) {
   const notices = [];
@@ -36474,7 +36503,7 @@ function renderWorkspace(report) {
   )}</tbody>
 </table></div>
 ${report.downstream.length > 0 && html`<h3>Affected consumers</h3><ul class="plain">${report.downstream.map(
-    (d) => html`<li>${badge(d.worst, HEADINGS[d.worst])} <strong>${d.consumer}</strong> uses <strong>${d.provider}</strong> and is affected by ${d.changes.length} change(s)${d.indirect.length > 0 && html`<span class="muted">, which also reaches ${d.indirect.join(", ")}</span>`}</li>`
+    (d) => html`<li>${badge(d.worst, HEADINGS[d.worst])} <strong>${d.consumer}</strong> uses <strong>${d.provider}</strong> and is affected by ${plural(d.changes.length, "change")}${d.indirect.length > 0 && html`<span class="muted">, which also reaches ${d.indirect.join(", ")}</span>`}</li>`
   )}</ul>`}
 </section>`;
 }
@@ -36632,7 +36661,7 @@ function render(report, rows, options) {
       for (const impact of report.downstream) {
         const indirect = impact.indirect.length > 0 ? ` and, through it, ${impact.indirect.map(code2).join(", ")}` : "";
         lines.push(
-          `- ${ICONS2[impact.worst]} ${code2(impact.consumer)}${indirect}: ${impact.changes.length} change(s) in ${code2(impact.provider)}`
+          `- ${ICONS2[impact.worst]} ${code2(impact.consumer)}${indirect}: ${plural(impact.changes.length, "change")} in ${code2(impact.provider)}`
         );
       }
       lines.push("");
@@ -36696,7 +36725,7 @@ function renderReport(report, rows) {
   const errors = [...report.old.diagnostics, ...report.new.diagnostics].filter((d) => d.severity === "error");
   if (errors.length > 0) {
     lines.push(
-      `> ⚠️ ${errors.length} problem(s) in the specifications; the comparison may be incomplete. First: ${escapeText(errors[0].message)}`,
+      `> ⚠️ ${plural(errors.length, "problem")} in the specifications; the comparison may be incomplete. First: ${escapeText(errors[0].message)}`,
       ""
     );
   }
@@ -36892,7 +36921,7 @@ function renderVerdict(report, { style, width }) {
     if (errors.length === 0) continue;
     lines.push(
       style.yellow(
-        `${errors.length} problem(s) in ${clean(side.title)} ${clean(side.version)}; the comparison may be incomplete:`
+        `${plural(errors.length, "problem")} in ${clean(side.title)} ${clean(side.version)}; the comparison may be incomplete:`
       )
     );
     for (const d of errors.slice(0, 5))
@@ -36909,14 +36938,14 @@ function renderWorkspace2(report, { style }) {
   const { compatibility: compatibility2, services, failed } = report.summary;
   const lines = [
     style.bold("Workspace"),
-    `${services} service(s), ${failed} failed · ${compatibility2.breaking} breaking, ${compatibility2.risky} to review, ${compatibility2.behavioural} behavioural, ${compatibility2.compatible} compatible`
+    `${plural(services, "service")}, ${failed} failed · ${compatibility2.breaking} breaking, ${compatibility2.risky} to review, ${compatibility2.behavioural} behavioural, ${compatibility2.compatible} compatible`
   ];
   for (const impact of report.downstream) {
     const paint = impact.worst === "breaking" ? style.red : style.yellow;
     const indirect = impact.indirect.length > 0 ? `, and through it ${impact.indirect.map(clean).join(", ")}` : "";
     lines.push(
       paint(
-        `${clean(impact.consumer)} uses ${clean(impact.provider)} and is affected by ${impact.changes.length} change(s)${indirect}`
+        `${clean(impact.consumer)} uses ${clean(impact.provider)} and is affected by ${plural(impact.changes.length, "change")}${indirect}`
       )
     );
   }
@@ -37470,6 +37499,12 @@ var SchemaConverter = class {
   named = /* @__PURE__ */ new Map();
   /** Location of a schema -> its type name. */
   names = /* @__PURE__ */ new Map();
+  /**
+   * Named types that have been referred to but not converted yet. Converting them only when their content is
+   * needed keeps long chains of references off the call stack, and makes the result independent of the type
+   * that happens to be reached first.
+   */
+  pending = /* @__PURE__ */ new Map();
   inProgress = /* @__PURE__ */ new Set();
   diagnostics = [];
   get types() {
@@ -37488,18 +37523,26 @@ var SchemaConverter = class {
   }
   /** Converts the schema at a position. The result is inline unless the schema is a plain reference. */
   convert(schema, at) {
+    const node2 = this.node(schema, at);
+    this.settle();
+    return node2;
+  }
+  /** Converts schemas as named types and returns references to them. Claims all names before following references. */
+  define(definitions) {
+    const references = Array.from(definitions, ({ schema, at, name: name2 }) => {
+      return { kind: "ref", name: this.register(schema, at, name2) };
+    });
+    this.settle();
+    return references;
+  }
+  node(schema, at) {
     if (schema === true || schema === void 0) return { kind: "any" };
     if (schema === false) return { kind: "never" };
     if (!isObject(schema)) {
       this.problem("invalid-schema", "A schema must be an object or a boolean.", at);
       return { kind: "any" };
     }
-    const node2 = this.combine(schema, at);
-    return this.annotate(node2, schema, at);
-  }
-  /** Converts the schema at a position as a named type and returns a reference to it. */
-  define(schema, at, preferredName) {
-    return { kind: "ref", name: this.register(schema, at, preferredName) };
+    return this.annotate(this.combine(schema, at), schema, at);
   }
   // --- Named types ------------------------------------------------------------------------------------------
   register(schema, at, preferredName) {
@@ -37510,10 +37553,17 @@ var SchemaConverter = class {
     this.names.set(key, name2);
     const entry = { name: name2, type: { kind: "any" }, source: key };
     this.named.set(name2, entry);
-    this.inProgress.add(name2);
-    entry.type = this.convert(schema, at);
-    this.inProgress.delete(name2);
+    this.pending.set(name2, () => {
+      this.pending.delete(name2);
+      this.inProgress.add(name2);
+      entry.type = this.node(schema, at);
+      this.inProgress.delete(name2);
+    });
     return name2;
+  }
+  /** Converts everything that is still pending, including what turns up on the way. */
+  settle() {
+    for (const convert of this.pending.values()) convert();
   }
   nameFor(at) {
     const segments2 = parsePointer(at.pointer);
@@ -37552,7 +37602,7 @@ var SchemaConverter = class {
     const own2 = this.ownKeywords(schema, at);
     if (own2) parts.push(own2);
     list2(get(schema, "allOf")).forEach((member, i) => {
-      const node2 = this.convert(member, { uri: at.uri, pointer: pointer(at.pointer, "allOf", i) });
+      const node2 = this.node(member, { uri: at.uri, pointer: pointer(at.pointer, "allOf", i) });
       if (node2.kind !== "any" || node2.opaque) parts.push(node2);
     });
     for (const keyword of ["oneOf", "anyOf"]) {
@@ -37588,6 +37638,7 @@ var SchemaConverter = class {
   /** Replaces a reference to an object by its content, remembering which properties came from it. */
   flatten(node2) {
     if (node2.kind !== "ref") return node2;
+    this.pending.get(node2.name)?.();
     if (this.inProgress.has(node2.name)) return void 0;
     const target = this.named.get(node2.name)?.type;
     if (!target) return void 0;
@@ -37606,7 +37657,7 @@ var SchemaConverter = class {
     let nullable2 = false;
     const variants = [];
     members2.forEach((member, i) => {
-      const node2 = this.convert(member, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) });
+      const node2 = this.node(member, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) });
       if (node2.kind === "never") {
         nullable2 ||= node2.nullable === true;
         return;
@@ -37758,12 +37809,12 @@ var SchemaConverter = class {
     const restKeyword = Array.isArray(items) ? "additionalItems" : "items";
     const node2 = {
       kind: "array",
-      items: this.convert(rest, { uri: at.uri, pointer: pointer(at.pointer, restKeyword) })
+      items: this.node(rest, { uri: at.uri, pointer: pointer(at.pointer, restKeyword) })
     };
     if (Array.isArray(positional) && positional.length > 0) {
       const keyword = Array.isArray(items) ? "items" : "prefixItems";
       node2.prefix = positional.map(
-        (item, i) => this.convert(item, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) })
+        (item, i) => this.node(item, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) })
       );
     }
     const minItems = count(schema, "minItems");
@@ -37781,7 +37832,7 @@ var SchemaConverter = class {
       const position2 = { uri: at.uri, pointer: pointer(at.pointer, "properties", name2) };
       const property = {
         name: name2,
-        type: this.convert(value, position2),
+        type: this.node(value, position2),
         required: required2.has(name2),
         source: `${position2.uri}#${position2.pointer}`
       };
@@ -37805,12 +37856,12 @@ var SchemaConverter = class {
       kind: "object",
       properties: properties2,
       additional: additional === void 0 || typeof additional === "boolean" ? additional !== false : openWhenAny(
-        this.convert(additional, { uri: at.uri, pointer: pointer(at.pointer, "additionalProperties") })
+        this.node(additional, { uri: at.uri, pointer: pointer(at.pointer, "additionalProperties") })
       )
     };
     const names = get(schema, "propertyNames");
     if (names !== void 0) {
-      node2.keys = this.convert(names, { uri: at.uri, pointer: pointer(at.pointer, "propertyNames") });
+      node2.keys = this.node(names, { uri: at.uri, pointer: pointer(at.pointer, "propertyNames") });
     }
     const minProperties = count(schema, "minProperties");
     if (minProperties) node2.minProperties = minProperties;
@@ -37934,16 +37985,18 @@ async function parse2(source2, context) {
   const dialect = getString(root, "$schema") ?? "";
   const legacy = /draft-0[3-7]/.test(dialect);
   const converter = new SchemaConverter(documents2, { refSiblings: !legacy, containers: CONTAINERS });
-  const definitions = [];
-  for (const container of ["$defs", "definitions"]) {
-    for (const [name2, schema] of entries(get(root, container))) {
-      const node2 = converter.define(schema, { uri: "", pointer: pointer("", container, name2) });
-      if (node2.kind === "ref") definitions.push(node2.name);
-    }
-  }
-  const main = converter.define(root, { uri: "", pointer: "" }, ROOT_NAME);
+  const [main, ...shared] = converter.define([
+    { schema: root, at: { uri: "", pointer: "" }, name: ROOT_NAME },
+    ...["$defs", "definitions"].flatMap(
+      (container) => entries(get(root, container)).map(([name2, schema]) => ({
+        schema,
+        at: { uri: "", pointer: pointer("", container, name2) }
+      }))
+    )
+  ]);
+  const definitions = shared.map((d) => d.name);
   const directions = context.schemaDirections ?? ["input", "output"];
-  const rootType = converter.types.find((t) => main.kind === "ref" && t.name === main.name).type;
+  const rootType = converter.types.find((t) => t.name === main.name).type;
   const isLibrary = rootType.kind === "any" && !rootType.opaque && definitions.length > 0;
   const types2 = converter.types.map((t) => {
     const exposed = t.name === ROOT_NAME || isLibrary && definitions.includes(t.name);
@@ -37995,9 +38048,12 @@ async function parse3(source2, context) {
     refSiblings: false,
     containers: ["/components/schemas"]
   });
-  for (const [name2, schema] of entries(get(get(root, "components"), "schemas"))) {
-    converter.define(schema, { uri: "", pointer: pointer("/components/schemas", name2) });
-  }
+  converter.define(
+    entries(get(get(root, "components"), "schemas")).map(([name2, schema]) => ({
+      schema,
+      at: { uri: "", pointer: pointer("/components/schemas", name2) }
+    }))
+  );
   const reader = new Reader(documents2, converter);
   const contents = version2.startsWith("2.") ? reader.readV2() : reader.readV3();
   const info = get(root, "info");
@@ -38746,9 +38802,12 @@ var ROOT = { uri: "", pointer: "" };
 function readOpenApi3(context) {
   const root = context.documents.root;
   const components = get(root, "components");
-  for (const [name2, schema] of entries(get(components, "schemas"))) {
-    context.converter.define(schema, context.child(ROOT, "components", "schemas", name2));
-  }
+  context.converter.define(
+    entries(get(components, "schemas")).map(([name2, schema]) => ({
+      schema,
+      at: context.child(ROOT, "components", "schemas", name2)
+    }))
+  );
   const operations = [];
   const defaultSecurity = readSecurity(get(root, "security")) ?? [];
   for (const [path5, value] of entries(get(root, "paths"))) {
@@ -38954,9 +39013,12 @@ var FLOW_NAMES = {
 };
 function readSwagger2(context) {
   const root = context.documents.root;
-  for (const [name2, schema] of entries(get(root, "definitions"))) {
-    context.converter.define(schema, context.child(ROOT2, "definitions", name2));
-  }
+  context.converter.define(
+    entries(get(root, "definitions")).map(([name2, schema]) => ({
+      schema,
+      at: context.child(ROOT2, "definitions", name2)
+    }))
+  );
   const defaultSecurity = readSecurity(get(root, "security")) ?? [];
   const operations = [];
   for (const [path5, value] of entries(get(root, "paths"))) {
@@ -39229,7 +39291,11 @@ async function parse5(source2, context) {
   const entryName = source2.uri ?? "entry.proto";
   const entry = parseFile(root, source2.content, entryName, source2.uri);
   await loadImports(root, entry.imports ?? [], source2.uri ?? "", context, diagnostics);
-  root._resolveFeaturesRecursive("proto2");
+  try {
+    root._resolveFeaturesRecursive("proto2");
+  } catch (error62) {
+    throw invalid(error62, source2.uri);
+  }
   const reader = new Reader3(root, entryName, diagnostics);
   const { operations, types: types2 } = reader.read();
   const packageName = entry.package ?? "";
@@ -39253,18 +39319,20 @@ function parseFile(root, content, filename, uri) {
   try {
     return import_protobufjs.default.parse(content, root, { keepCase: true, alternateCommentMode: true });
   } catch (error62) {
-    const text = error62.message;
-    const line = /line (\d+)\)?$/.exec(text)?.[1];
-    const diagnostic = { severity: "error", code: "syntax", message: text };
-    if (line !== void 0) diagnostic.line = Number(line);
-    throw new SpecParseError(
-      `${uri ?? "The document"} is not a valid protobuf file: ${text}`,
-      [diagnostic],
-      uri
-    );
+    throw invalid(error62, uri);
   } finally {
     parserState.filename = null;
   }
+}
+function invalid({ message }, uri) {
+  const line = /line (\d+)\)?$/.exec(message)?.[1];
+  const diagnostic = { severity: "error", code: "syntax", message };
+  if (line !== void 0) diagnostic.line = Number(line);
+  return new SpecParseError(
+    `${uri ?? "The document"} is not a valid protobuf file: ${message}`,
+    [diagnostic],
+    uri
+  );
 }
 async function loadImports(root, imports, entryUri, context, diagnostics) {
   const queue = [...imports];
@@ -60663,6 +60731,7 @@ var ApiCompare = class {
     if (isDocument(input2)) return input2;
     const { format, ...context } = options;
     if (typeof input2 === "string") return this.run({ content: input2 }, format, context);
+    if (isLoaded(input2)) return this.run(input2.source, format, { ...context, ...input2.context });
     if (!isBundle(input2)) return this.run(input2, format, context);
     return this.run(input2, input2.format ?? format, { ...context, ...bundleContext(input2) });
   }
@@ -60730,11 +60799,12 @@ function assertNoErrors(document) {
   const errors = document.diagnostics.filter((d) => d.severity === "error");
   if (errors.length === 0) return;
   throw new SpecParseError(
-    `${document.info.title || "The specification"} ${document.info.version} contains ${errors.length} error(s): ${errors[0].message}`,
+    `${document.info.title || "The specification"} ${document.info.version} contains ${plural(errors.length, "error")}: ${errors[0].message}`,
     errors
   );
 }
 var isDocument = (input2) => typeof input2 === "object" && "irVersion" in input2;
+var isLoaded = (input2) => "source" in input2;
 var isBundle = (input2) => "files" in input2;
 
 // packages/sdk/src/config.ts

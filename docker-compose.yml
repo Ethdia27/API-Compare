@@ -1,0 +1,42 @@
+# Server with PostgreSQL. Create a file named .env first:
+#
+#   POSTGRES_PASSWORD=<random>
+#   BOOTSTRAP_TOKEN=apc_<at least 32 random letters and digits>
+#
+# "docker compose up -d", then sign in at http://localhost:3000 with the value of BOOTSTRAP_TOKEN.
+services:
+  server:
+    build: .
+    image: ghcr.io/ethdia27/apicompare-server:latest
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://apicompare:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@database:5432/apicompare
+      BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:?Set BOOTSTRAP_TOKEN in .env}
+      BOOTSTRAP_TEAM: ${BOOTSTRAP_TEAM:-My team}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+    ports:
+      - "${PORT:-3000}:3000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: apicompare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: apicompare
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U apicompare]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  database:

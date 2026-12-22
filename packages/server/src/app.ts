@@ -116,8 +116,11 @@ export async function createApp({ config, db, evaluator, dashboard = DASHBOARD }
 
   app.decorateRequest('identity', null);
 
-  app.get('/healthz', { schema: { hide: true } }, async () => ({ status: 'ok', version: VERSION }));
-  app.get('/readyz', { schema: { hide: true } }, async (_, reply) => {
+  app.get('/healthz', { schema: { hide: true }, logLevel: 'warn' }, async () => ({
+    status: 'ok',
+    version: VERSION,
+  }));
+  app.get('/readyz', { schema: { hide: true }, logLevel: 'warn' }, async (_, reply) => {
     try {
       await db.execute(sql`select 1`);
       return { status: 'ok' };
