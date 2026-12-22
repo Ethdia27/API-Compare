@@ -33737,7 +33737,7 @@ var SubsetChecker = class {
     if (b.kind === "intersection") return b.members.every((m) => this.check(a, m, assumed));
     if (a.kind === "intersection") return a.members.some((m) => this.check(m, b, assumed));
     if (a.kind === "enum" && b.kind === "enum") return enumSubset(a, b);
-    if (a.kind === "enum" && b.kind === "scalar")
+    if (a.kind === "enum" && b.kind === "scalar" && b.name === void 0)
       return a.values.every((v) => valueMatchesScalar(v.value, b));
     if (a.kind === "scalar" && b.kind === "scalar") return scalarSubset(a, b);
     if (a.kind === "array" && b.kind === "array") return this.arraySubset(a, b, assumed);
@@ -34199,7 +34199,8 @@ function compareScalarWithEnum(ctx, scalar, enumeration, becameEnum, cursor) {
   const covered = enumeration.values.every(
     (v) => valueMatchesScalar(v.value, scalar) || cursor.textual && scalar.scalar === "string" && typeof v.value !== "object"
   );
-  const relation2 = covered ? becameEnum ? "narrowed" : "widened" : "incompatible";
+  const comparable = covered && scalar.name === void 0;
+  const relation2 = comparable ? becameEnum ? "narrowed" : "widened" : "incompatible";
   emitTypeChange(ctx, before, after, relation2, cursor);
 }
 function compareEnums(ctx, before, after, cursor) {
