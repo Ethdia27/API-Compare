@@ -17,13 +17,15 @@ export interface SpecBundle {
   importRoots?: string[];
 }
 
-export const bundleSchema = z.strictObject({
-  uri: z.string().min(1).max(1000),
-  content: z.string().min(1),
-  files: z.record(z.string().min(1).max(1000), z.string()).default({}),
-  format: z.string().min(1).max(100).optional(),
-  importRoots: z.array(z.string().max(1000)).max(50).optional(),
-});
+export const bundleSchema = z
+  .strictObject({
+    uri: z.string().min(1).max(1000),
+    content: z.string().min(1),
+    files: z.record(z.string().min(1).max(1000), z.string()).default({}),
+    format: z.string().min(1).max(100).optional(),
+    importRoots: z.array(z.string().max(1000)).max(50).optional(),
+  })
+  .meta({ id: 'SpecBundle' });
 
 /** Loads a bundle from memory. Nothing outside the bundle can be reached. */
 export function bundleContext(bundle: SpecBundle): ParseContext {

@@ -35,7 +35,10 @@ const matcherShape = z
   });
 
 /** Selects changes. The engine's type uses read-only lists, which Zod can only express by freezing them. */
-export const matcherSchema = matcherShape as unknown as z.ZodType<ChangeMatcher, ChangeMatcher>;
+export const matcherSchema = matcherShape.meta({ id: 'ChangeMatcher' }) as unknown as z.ZodType<
+  ChangeMatcher,
+  ChangeMatcher
+>;
 
 const classificationSchema = z
   .strictObject({ compatibility: compatibility.exactOptional(), severity: severity.exactOptional() })
@@ -48,12 +51,14 @@ export const ruleOverridesSchema = z.record(
   z.union([compatibility, z.literal('off'), classificationSchema]),
 );
 
-export const customRuleSchema = z.strictObject({
-  id: name,
-  match: matcherSchema,
-  set: classificationSchema,
-  reason: z.string().min(1).max(2000),
-});
+export const customRuleSchema = z
+  .strictObject({
+    id: name,
+    match: matcherSchema,
+    set: classificationSchema,
+    reason: z.string().min(1).max(2000),
+  })
+  .meta({ id: 'CustomRule' });
 
 const dateSchema = z
   .string()
@@ -108,7 +113,8 @@ export const riskSchema = z
     decay: z.number().min(0).max(0.99),
     levels: z.strictObject({ medium: points, high: points, critical: points }).partial(),
   })
-  .partial();
+  .partial()
+  .meta({ id: 'RiskSettings' });
 
 const reference = z.string().min(1).max(1000);
 
@@ -152,6 +158,8 @@ export const serviceSchema = z.strictObject({
   /** Services this one calls. A plain name stands for any operation of that service. */
   dependsOn: z.array(z.union([name.transform((service) => ({ service })), dependencySchema])).optional(),
   importRoots: z.array(reference).optional(),
+  /** Project on the server. Derived from the name by default. */
+  project: name.optional(),
   ...verdictShape,
 });
 
@@ -165,6 +173,8 @@ export const configSchema = z
     store: reference.optional(),
     /** Allows references to `http(s)` URLs inside specifications. Off by default. */
     allowRemoteReferences: z.boolean().optional(),
+    /** Address of an APICompare server, used by `apicompare push`. */
+    server: z.url({ protocol: /^https?$/ }).optional(),
     services: z.array(serviceSchema).optional(),
     ...verdictShape,
   })

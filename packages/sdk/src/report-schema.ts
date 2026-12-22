@@ -47,51 +47,61 @@ const assessmentSchema = z.object({
   overriddenBy: text.exactOptional(),
 });
 
-export const changeSchema = z.object({
-  id: text.meta({ description: 'Stable fingerprint of the change.' }),
-  code: text as unknown as z.ZodType<ComparisonReport['changes'][number]['code']>,
-  ruleId: text,
-  compatibility,
-  severity,
-  category: z.enum(CATEGORIES),
-  title: text,
-  explanation: text,
-  suggestion: text.exactOptional(),
-  location: z.object({
-    scope: z.enum(['api', 'operation', 'type']),
-    owner: text,
-    label: text,
-    section: z
-      .enum(['parameter', 'request', 'response', 'response-header', 'security', 'server', 'security-scheme'])
+export const changeSchema = z
+  .object({
+    id: text.meta({ description: 'Stable fingerprint of the change.' }),
+    code: text as unknown as z.ZodType<ComparisonReport['changes'][number]['code']>,
+    ruleId: text,
+    compatibility,
+    severity,
+    category: z.enum(CATEGORIES),
+    title: text,
+    explanation: text,
+    suggestion: text.exactOptional(),
+    location: z.object({
+      scope: z.enum(['api', 'operation', 'type']),
+      owner: text,
+      label: text,
+      section: z
+        .enum([
+          'parameter',
+          'request',
+          'response',
+          'response-header',
+          'security',
+          'server',
+          'security-scheme',
+        ])
+        .exactOptional(),
+      name: text.exactOptional(),
+      parameterIn: text.exactOptional(),
+      status: text.exactOptional(),
+      mediaType: text.exactOptional(),
+      path: z.array(text),
+    }),
+    path: text,
+    directions: z.array(direction),
+    assessments: z.array(assessmentSchema),
+    before: json.exactOptional(),
+    after: json.exactOptional(),
+    details: z.record(text, json),
+    sources: z.object({ old: text.exactOptional(), new: text.exactOptional() }),
+    affectedOperations: z.array(z.object({ id: text, label: text, usages: z.array(text), compatibility })),
+    risk: z.object({
+      score: z.number(),
+      factors: z.array(z.object({ factor: text, points: z.number(), reason: text })),
+    }),
+    suppression: z
+      .object({
+        reason: text,
+        expires: text.exactOptional(),
+        approvedBy: text.exactOptional(),
+        link: text.exactOptional(),
+      })
       .exactOptional(),
-    name: text.exactOptional(),
-    parameterIn: text.exactOptional(),
-    status: text.exactOptional(),
-    mediaType: text.exactOptional(),
-    path: z.array(text),
-  }),
-  path: text,
-  directions: z.array(direction),
-  assessments: z.array(assessmentSchema),
-  before: json.exactOptional(),
-  after: json.exactOptional(),
-  details: z.record(text, json),
-  sources: z.object({ old: text.exactOptional(), new: text.exactOptional() }),
-  affectedOperations: z.array(z.object({ id: text, label: text, usages: z.array(text), compatibility })),
-  risk: z.object({
-    score: z.number(),
-    factors: z.array(z.object({ factor: text, points: z.number(), reason: text })),
-  }),
-  suppression: z
-    .object({
-      reason: text,
-      expires: text.exactOptional(),
-      approvedBy: text.exactOptional(),
-      link: text.exactOptional(),
-    })
-    .exactOptional(),
-  annotations: z.array(z.object({ note: text, author: text.exactOptional(), link: text.exactOptional() })),
-});
+    annotations: z.array(z.object({ note: text, author: text.exactOptional(), link: text.exactOptional() })),
+  })
+  .meta({ id: 'Change' });
 
 const compatibilityCounts = z.object({
   breaking: count,
@@ -101,40 +111,48 @@ const compatibilityCounts = z.object({
 });
 
 /** Shape of the JSON report. A type-level test keeps it equal to `ComparisonReport`. */
-export const reportSchema = z.object({
-  schemaVersion: z.literal('1.0'),
-  old: documentSchema,
-  new: documentSchema,
-  policy: text,
-  passed: z.boolean(),
-  violations: z.array(z.object({ threshold: text, limit: json, actual: json, message: text })),
-  summary: z.object({
-    total: count,
-    compatibility: compatibilityCounts,
-    severity: z.object({ critical: count, high: count, medium: count, low: count, info: count }),
-    category: z.partialRecord(z.enum(CATEGORIES), count) as unknown as z.ZodType<
-      ComparisonReport['summary']['category']
-    >,
-    suppressed: count,
-    operations: z.object({ added: count, removed: count, renamed: count, changed: count, unchanged: count }),
-  }),
-  risk: z.object({
-    score: z.number(),
-    level: riskLevel,
-    explanation: text,
-    contributions: z.array(
-      z.object({ changeId: text, title: text, path: text, score: z.number(), contribution: z.number() }),
-    ),
-  }),
-  version: z.object({
-    recommended: bump,
-    declared: bump.exactOptional(),
-    sufficient: z.boolean().exactOptional(),
-    explanation: text,
-  }),
-  changes: z.array(changeSchema),
-  notices: z.array(text),
-});
+export const reportSchema = z
+  .object({
+    schemaVersion: z.literal('1.0'),
+    old: documentSchema,
+    new: documentSchema,
+    policy: text,
+    passed: z.boolean(),
+    violations: z.array(z.object({ threshold: text, limit: json, actual: json, message: text })),
+    summary: z.object({
+      total: count,
+      compatibility: compatibilityCounts,
+      severity: z.object({ critical: count, high: count, medium: count, low: count, info: count }),
+      category: z.partialRecord(z.enum(CATEGORIES), count) as unknown as z.ZodType<
+        ComparisonReport['summary']['category']
+      >,
+      suppressed: count,
+      operations: z.object({
+        added: count,
+        removed: count,
+        renamed: count,
+        changed: count,
+        unchanged: count,
+      }),
+    }),
+    risk: z.object({
+      score: z.number(),
+      level: riskLevel,
+      explanation: text,
+      contributions: z.array(
+        z.object({ changeId: text, title: text, path: text, score: z.number(), contribution: z.number() }),
+      ),
+    }),
+    version: z.object({
+      recommended: bump,
+      declared: bump.exactOptional(),
+      sufficient: z.boolean().exactOptional(),
+      explanation: text,
+    }),
+    changes: z.array(changeSchema),
+    notices: z.array(text),
+  })
+  .meta({ id: 'ComparisonReport' });
 
 export const downstreamSchema = z.object({
   provider: text,

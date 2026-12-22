@@ -25,7 +25,7 @@ export const slug = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lower-case letters, digits and single dashes.')
   .max(80);
 
-export const settingsSchema = z.strictObject(policySettingsShape);
+export const settingsSchema = z.strictObject(policySettingsShape).meta({ id: 'Settings' });
 
 export const originSchema = z.strictObject({
   commit: z.string().max(100).optional(),

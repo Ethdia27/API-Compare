@@ -6,6 +6,15 @@ export {
   type SpecBundle,
 } from './bundle.js';
 export {
+  ApiCompareClient,
+  ApiError,
+  type ClientOptions,
+  type RemoteComparison,
+  type RemoteOrigin,
+  type RemoteProject,
+  type RemoteVersion,
+} from './client.js';
+export {
   annotationSchema,
   type Config,
   ConfigError,

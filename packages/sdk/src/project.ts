@@ -21,6 +21,7 @@ import type { SpecBundle } from './bundle.js';
 import {
   type Config,
   ConfigError,
+  type ConfigInput,
   mergeSettings,
   parseConfig,
   type ServiceConfig,
@@ -45,6 +46,8 @@ export interface ProjectOptions {
   cwd?: string;
   /** Explicit configuration file. */
   config?: string;
+  /** Configuration in place of a file, relative to `cwd`. */
+  inline?: ConfigInput;
   /** Plugins in addition to those of the configuration file. */
   plugins?: readonly ApiComparePlugin[];
 }
@@ -95,9 +98,11 @@ export class Project {
 
   static async load(options: ProjectOptions = {}): Promise<Project> {
     const cwd = path.resolve(options.cwd ?? '.');
-    const file = options.config ? path.resolve(cwd, options.config) : await findConfig(cwd);
+    let file: string | undefined;
+    if (options.config) file = path.resolve(cwd, options.config);
+    else if (!options.inline) file = await findConfig(cwd);
     const root = file ? path.dirname(file) : cwd;
-    const config = file ? await readConfig(file) : parseConfig({ version: 1 });
+    const config = file ? await readConfig(file) : parseConfig(options.inline ?? { version: 1 });
     const plugins = await Promise.all((config.plugins ?? []).map((name) => loadPlugin(name, root)));
     const api = new ApiCompare({ plugins: [...plugins, ...(options.plugins ?? [])] });
     return new Project(root, config, api, file);

@@ -1,4 +1,4 @@
-import { ConfigError, SpecParseError, StoreError, VERSION } from '@apicompare/sdk';
+import { ApiError, ConfigError, SpecParseError, StoreError, VERSION } from '@apicompare/sdk';
 import { Command, CommanderError } from 'commander';
 import * as commands from './commands.js';
 import { EXIT, type Io, processIo, UsageError } from './io.js';
@@ -21,6 +21,7 @@ export async function run(args: readonly string[], io: Io = processIo()): Promis
       error instanceof UsageError ||
       error instanceof ConfigError ||
       error instanceof StoreError ||
+      error instanceof ApiError ||
       error instanceof SpecParseError ||
       (error instanceof Error && error.name === 'ComparisonError');
     if (expected) {
@@ -30,6 +31,7 @@ export async function run(args: readonly string[], io: Io = processIo()): Promis
           io.err(`  ${d.message}${d.line === undefined ? '' : ` (line ${d.line})`}\n`);
         }
       }
+      if (error instanceof ApiError) for (const detail of error.details) io.err(`  ${detail}\n`);
     } else {
       // Not foreseen, so the stack trace is worth more than a tidy message.
       io.err(`${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
@@ -136,6 +138,21 @@ function createProgram(io: Io, setExitCode: (code: number) => void): Command {
     .option('--approved-by <name>', 'who approved it')
     .option('--link <url>', 'ticket or discussion')
     .action(action(commands.accept));
+
+  program
+    .command('push')
+    .summary('send specifications to an APICompare server')
+    .description(
+      'Uploads the current specifications as released versions, or compares them as candidates.\n' +
+        'The access token is read from the environment variable APICOMPARE_TOKEN.',
+    )
+    .argument('[services...]', 'names or globs; all services by default')
+    .option('--server <url>', 'address of the server')
+    .option('--candidate', "compare with the server's baseline without storing a version")
+    .option('--create', 'create projects that do not exist yet')
+    .option('-l, --label <label>', 'label of the version; the API version by default')
+    .option('--no-use', 'store the version without making it the baseline')
+    .action(action(commands.push));
 
   specOptions(
     program.command('validate').summary('check that specifications can be read').argument('<specs...>'),

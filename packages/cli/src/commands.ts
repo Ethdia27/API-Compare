@@ -2,7 +2,9 @@ import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   ApiCompare,
+  ApiCompareClient,
   type ApiDocument,
+  ApiError,
   appendIgnoreRule,
   CONFIG_FILES,
   compareStrings,
@@ -13,6 +15,8 @@ import {
   loadFile,
   loadFromGit,
   Project,
+  type RemoteComparison,
+  type RemoteOrigin,
   type Rule,
   type ServiceConfig,
   type ServiceSources,
@@ -224,6 +228,86 @@ export async function accept(
   await appendIgnoreRule(project.configFile, JSON.parse(JSON.stringify(rule.data)));
   io.out(`Added an ignore rule for ${id} to ${path.basename(project.configFile)}.\n`);
   return EXIT.ok;
+}
+
+/** The commit, branch and pull request, as far as the CI system tells. */
+export function originFromEnvironment(env: Io['env']): RemoteOrigin {
+  const pull = /^refs\/pull\/(\d+)\//.exec(env.GITHUB_REF ?? '')?.[1] ?? env.CI_MERGE_REQUEST_IID;
+  const origin: RemoteOrigin = {
+    commit: env.GITHUB_SHA ?? env.CI_COMMIT_SHA,
+    branch: env.GITHUB_HEAD_REF || (env.GITHUB_REF_NAME ?? env.CI_COMMIT_REF_NAME),
+    ...(pull !== undefined && { pullRequest: Number(pull) }),
+    url: env.GITHUB_RUN_ID
+      ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
+      : env.CI_PIPELINE_URL,
+  };
+  return JSON.parse(JSON.stringify(origin));
+}
+
+const toSlug = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export async function push(
+  names: string[],
+  options: GlobalOptions & {
+    server?: string;
+    label?: string;
+    candidate?: boolean;
+    create?: boolean;
+    use: boolean;
+  },
+  io: Io,
+): Promise<number> {
+  const project = await loadConfigured(options, io);
+  const url = options.server ?? io.env.APICOMPARE_SERVER ?? project.config.server;
+  if (!url)
+    throw new UsageError(
+      'No server is known. Use --server, APICOMPARE_SERVER or "server" in the configuration.',
+    );
+  // Not an option: command lines end up in process lists and shell histories.
+  const token = io.env.APICOMPARE_TOKEN;
+  if (!token)
+    throw new UsageError('Set the environment variable APICOMPARE_TOKEN to an access token of the server.');
+  const client = new ApiCompareClient({ url, token });
+  const origin = originFromEnvironment(io.env);
+  let passed = true;
+  for (const service of await project.services(names)) {
+    const slug = service.project ?? toSlug(service.name);
+    const { bundle } = await project.loadCurrent(service);
+    if (options.create) {
+      await client.project(slug).catch((error) => {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+        return client.createProject({ slug, name: service.name });
+      });
+    }
+    let result: RemoteComparison | null;
+    if (options.candidate) {
+      result = await client.compare(slug, { spec: bundle, origin });
+      passed &&= result.passed;
+      io.out(`${service.name}: ${result.passed ? 'passed' : 'failed'}`);
+    } else {
+      const upload = await client.uploadVersion(slug, {
+        spec: bundle,
+        baseline: options.use,
+        origin,
+        ...(options.label !== undefined && { label: options.label }),
+      });
+      result = upload.comparison;
+      io.out(`${service.name}: ${upload.created ? 'uploaded' : 'unchanged'} ${upload.version.label}`);
+    }
+    if (result) {
+      const { counts, risk, old } = result;
+      io.out(
+        ` · ${counts.breaking} breaking, ${counts.risky} to review, risk ${risk.score}/100 compared with ${old}`,
+      );
+      io.out(`\n  ${url.replace(/\/+$/, '')}/projects/${slug}/comparisons/${result.id}`);
+    }
+    io.out('\n');
+  }
+  return passed ? EXIT.ok : EXIT.failed;
 }
 
 // --- Inspection ---------------------------------------------------------------------------------------------
