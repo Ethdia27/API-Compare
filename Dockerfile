@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
@@ -9,7 +9,7 @@ RUN pnpm install --offline --frozen-lockfile && pnpm build
 # Injected packages are copied instead of linked, which lets "deploy" follow the lockfile.
 RUN pnpm --config.inject-workspace-packages=true --filter @apicompare/server --prod --offline deploy /out
 
-FROM node:24-alpine
+FROM node:26-alpine
 LABEL org.opencontainers.image.title="APICompare server" \
       org.opencontainers.image.source="https://github.com/Ethdia27/API-Compare" \
       org.opencontainers.image.licenses="MIT"
