@@ -1,0 +1,41 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/rules"
+    },
+    {
+      "path": "packages/json-schema"
+    },
+    {
+      "path": "packages/openapi"
+    },
+    {
+      "path": "packages/asyncapi"
+    },
+    {
+      "path": "packages/graphql"
+    },
+    {
+      "path": "packages/protobuf"
+    },
+    {
+      "path": "packages/reporters"
+    },
+    {
+      "path": "packages/sdk"
+    },
+    {
+      "path": "packages/github"
+    },
+    {
+      "path": "packages/cli"
+    },
+    {
+      "path": "packages/server"
+    }
+  ]
+}
