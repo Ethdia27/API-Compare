@@ -4,7 +4,7 @@ Thank you for helping. By taking part you agree to the [code of conduct](CODE_OF
 
 ## Setting up
 
-You need Node.js 22.12 or later and pnpm 10 (`corepack enable` installs the right version).
+You need Node.js 22.12 or later and [pnpm](https://pnpm.io/installation) 10.
 
 ```bash
 pnpm install && pnpm build
