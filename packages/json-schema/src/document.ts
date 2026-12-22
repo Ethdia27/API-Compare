@@ -65,11 +65,11 @@ function parseYaml({ content, uri }: SpecSource): unknown {
     const diagnostics: Diagnostic[] = document.errors.map((e) => ({
       severity: 'error',
       code: 'syntax',
-      message: e.message.split('\n')[0]!,
+      message: e.message.split('\n')[0]!.replace(/ at line \d+, column \d+:?$/, ''),
       line: lineCounter.linePos(e.pos[0]).line,
     }));
     throw new SpecParseError(
-      `${uri ?? 'The document'} is not valid YAML or JSON: ${diagnostics[0]!.message}`,
+      `${uri ?? 'The document'} is not valid YAML or JSON: ${diagnostics[0]!.message} (line ${diagnostics[0]!.line})`,
       diagnostics,
       uri,
     );

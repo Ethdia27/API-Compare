@@ -17,6 +17,8 @@ import {
   mergeSettings,
   Project,
   parseConfig,
+  reportJsonSchema,
+  reportSchema,
   VersionStore,
 } from '@apicompare/sdk';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -146,6 +148,15 @@ describe('ApiCompare', () => {
   });
 });
 
+describe('report schema', () => {
+  it('accepts reports, also after they have been stored as JSON', async () => {
+    const report = await compareSpecs(JSON.stringify(V1), JSON.stringify(V2));
+    const stored = JSON.parse(JSON.stringify(report));
+    expect(reportSchema.parse(stored)).toEqual(report);
+    expect(reportJsonSchema()).toHaveProperty('anyOf');
+  });
+});
+
 describe('configuration', () => {
   it('lists every problem with its position', () => {
     const invalid = {
@@ -177,7 +188,7 @@ describe('configuration', () => {
       ignore: [{ match: { rule: 'a' }, reason: 'x', expires }],
     });
     expect(() => parseConfig(config('soon'))).toThrow(/date/);
-    expect(parseConfig(config(new Date('2030-01-02T00:00:00Z'))).ignore?.[0]?.expires).toBe('2030-01-02');
+    expect(parseConfig(config('2030-01-02')).ignore?.[0]?.expires).toBe('2030-01-02');
   });
 
   it('merges service settings into workspace settings', () => {

@@ -14,10 +14,12 @@ export {
   configSchema,
   customRuleSchema,
   defineConfig,
+  dependencySchema,
   ignoreRuleSchema,
   matcherSchema,
   mergeSettings,
   parseConfig,
+  policySettingsShape,
   riskSchema,
   ruleOverridesSchema,
   type ServiceConfig,
@@ -42,4 +44,11 @@ export {
   type ProjectOptions,
   type ServiceSources,
 } from './project.js';
+export {
+  changeSchema,
+  downstreamSchema,
+  reportJsonSchema,
+  reportSchema,
+  workspaceReportSchema,
+} from './report-schema.js';
 export { digestOf, type SaveOptions, type StoredVersion, StoreError, VersionStore } from './store.js';

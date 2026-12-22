@@ -1,5 +1,6 @@
 import {
   CATEGORIES,
+  type ChangeMatcher,
   COMPATIBILITIES,
   globMatch,
   type PolicyRule,
@@ -15,8 +16,7 @@ const name = z.string().min(1).max(200);
 
 const oneOrMany = <T extends z.ZodType>(schema: T) => z.union([schema, z.array(schema).min(1)]);
 
-/** Selects changes. See `ChangeMatcher` in `@apicompare/core`. */
-export const matcherSchema = z
+const matcherShape = z
   .strictObject({
     id: oneOrMany(name),
     rule: oneOrMany(name),
@@ -28,14 +28,17 @@ export const matcherSchema = z
     compatibility: oneOrMany(compatibility),
     severity: oneOrMany(severity),
     direction: oneOrMany(z.enum(['input', 'output'])),
-  })
+  } satisfies Record<keyof ChangeMatcher, z.ZodType>)
   .partial()
   .refine((matcher) => Object.values(matcher).some((v) => v !== undefined), {
     message: 'At least one condition is required. An empty matcher would select every change.',
   });
 
+/** Selects changes. The engine's type uses read-only lists, which Zod can only express by freezing them. */
+export const matcherSchema = matcherShape as unknown as z.ZodType<ChangeMatcher, ChangeMatcher>;
+
 const classificationSchema = z
-  .strictObject({ compatibility: compatibility.optional(), severity: severity.optional() })
+  .strictObject({ compatibility: compatibility.exactOptional(), severity: severity.exactOptional() })
   .refine((c) => c.compatibility !== undefined || c.severity !== undefined, {
     message: 'Set "compatibility", "severity" or both.',
   });
@@ -52,13 +55,11 @@ export const customRuleSchema = z.strictObject({
   reason: z.string().min(1).max(2000),
 });
 
-/** YAML turns an unquoted date into a string, JavaScript configurations may contain a `Date`. */
-const dateSchema = z.preprocess(
-  (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : value),
-  z.string().refine((text) => /^\d{4}-\d{2}-\d{2}/.test(text) && !Number.isNaN(Date.parse(text)), {
+const dateSchema = z
+  .string()
+  .refine((text) => /^\d{4}-\d{2}-\d{2}(T.*)?$/.test(text) && !Number.isNaN(Date.parse(text)), {
     message: 'Expected a date such as 2026-12-31.',
-  }),
-);
+  });
 
 export const ignoreRuleSchema = z.strictObject({
   match: matcherSchema,
@@ -111,24 +112,30 @@ export const riskSchema = z
 
 const reference = z.string().min(1).max(1000);
 
-export const dependencySchema = z.union([
-  name.transform((service) => ({ service })),
-  z.strictObject({ service: name, operations: z.array(name).min(1).optional() }),
-]);
+export const dependencySchema = z.strictObject({
+  service: name,
+  /** Operations the consumer uses, globs allowed. Any operation by default. */
+  operations: z.array(name).min(1).optional(),
+});
 
-/** Settings that decide the verdict. They can be given for the whole workspace and per service. */
-const verdictShape = {
+/** Settings that decide the verdict, without exceptions for individual changes. */
+export const policySettingsShape = {
   policy: name.optional(),
   rules: ruleOverridesSchema.optional(),
   customRules: z.array(customRuleSchema).optional(),
-  ignore: z.array(ignoreRuleSchema).optional(),
-  annotations: z.array(annotationSchema).optional(),
   thresholds: thresholdsSchema.optional(),
   risk: riskSchema.optional(),
   /** Reports changes of descriptions and summaries too. */
   includeDocumentation: z.boolean().optional(),
   /** Fails when a specification contains errors, instead of comparing what could be understood. */
   strict: z.boolean().optional(),
+};
+
+/** They can be given for the whole workspace and per service. */
+const verdictShape = {
+  ...policySettingsShape,
+  ignore: z.array(ignoreRuleSchema).optional(),
+  annotations: z.array(annotationSchema).optional(),
 };
 
 export const serviceSchema = z.strictObject({
@@ -142,7 +149,8 @@ export const serviceSchema = z.strictObject({
    * `stored`, the baseline in the version store.
    */
   baseline: reference.optional(),
-  dependsOn: z.array(dependencySchema).optional(),
+  /** Services this one calls. A plain name stands for any operation of that service. */
+  dependsOn: z.array(z.union([name.transform((service) => ({ service })), dependencySchema])).optional(),
   importRoots: z.array(reference).optional(),
   ...verdictShape,
 });

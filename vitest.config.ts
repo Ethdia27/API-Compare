@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 const resolve = { conditions: ['@apicompare/source'] };
-const ssr = { resolve: { conditions: ['@apicompare/source', 'node', 'import', 'module', 'default'] } };
+const ssr = { resolve: { conditions: ['@apicompare/source', 'module', 'node', 'development|production'] } };
 
 export default defineConfig({
   resolve,
