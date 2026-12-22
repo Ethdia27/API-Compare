@@ -65,7 +65,7 @@ export function compareDocuments(
 ): ComparisonReport {
   if (oldDocument.format !== newDocument.format) {
     throw new ComparisonError(
-      `Cannot compare a ${oldDocument.format} document with a ${newDocument.format} document.`,
+      `Versions in different formats cannot be compared: the old one was read as ${oldDocument.format}, the new one as ${newDocument.format}.`,
     );
   }
   const ruleSet = options.rules instanceof RuleSet ? options.rules : new RuleSet(options.rules);

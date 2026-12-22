@@ -42,16 +42,18 @@ async function parse(source: SpecSource, context: ParseContext): Promise<ApiDocu
   const legacy = /draft-0[3-7]/.test(dialect);
   const converter = new SchemaConverter(documents, { refSiblings: !legacy, containers: CONTAINERS });
 
-  const definitions: string[] = [];
-  for (const container of ['$defs', 'definitions']) {
-    for (const [name, schema] of entries(get(root, container))) {
-      const node = converter.define(schema, { uri: '', pointer: pointer('', container, name) });
-      if (node.kind === 'ref') definitions.push(node.name);
-    }
-  }
-  const main = converter.define(root, { uri: '', pointer: '' }, ROOT_NAME);
+  const [main, ...shared] = converter.define([
+    { schema: root, at: { uri: '', pointer: '' }, name: ROOT_NAME },
+    ...['$defs', 'definitions'].flatMap((container) =>
+      entries(get(root, container)).map(([name, schema]) => ({
+        schema,
+        at: { uri: '', pointer: pointer('', container, name) },
+      })),
+    ),
+  ]);
+  const definitions = shared.map((d) => d.name);
   const directions: Direction[] = context.schemaDirections ?? ['input', 'output'];
-  const rootType = converter.types.find((t) => main.kind === 'ref' && t.name === main.name)!.type;
+  const rootType = converter.types.find((t) => t.name === main!.name)!.type;
   // A file that only contains definitions is a library: every definition is something consumers may use.
   const isLibrary = rootType.kind === 'any' && !rootType.opaque && definitions.length > 0;
   const types = converter.types.map((t): NamedType => {

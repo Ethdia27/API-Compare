@@ -73,7 +73,12 @@ async function parse(source: SpecSource, context: ParseContext): Promise<ApiDocu
   await loadImports(root, entry.imports ?? [], source.uri ?? '', context, diagnostics);
 
   // Without this step `required` is not derived from the syntax or edition of the file.
-  root._resolveFeaturesRecursive('proto2');
+  try {
+    root._resolveFeaturesRecursive('proto2');
+  } catch (error) {
+    // The parser accepts any text as a syntax or edition; only this step finds out that there is no such one.
+    throw invalid(error as Error, source.uri);
+  }
 
   const reader = new Reader(root, entryName, diagnostics);
   const { operations, types } = reader.read();
@@ -105,18 +110,21 @@ function parseFile(
   try {
     return protobuf.parse(content, root, { keepCase: true, alternateCommentMode: true });
   } catch (error) {
-    const text = (error as Error).message;
-    const line = /line (\d+)\)?$/.exec(text)?.[1];
-    const diagnostic: Diagnostic = { severity: 'error', code: 'syntax', message: text };
-    if (line !== undefined) diagnostic.line = Number(line);
-    throw new SpecParseError(
-      `${uri ?? 'The document'} is not a valid protobuf file: ${text}`,
-      [diagnostic],
-      uri,
-    );
+    throw invalid(error as Error, uri);
   } finally {
     parserState.filename = null;
   }
+}
+
+function invalid({ message }: Error, uri: string | undefined): SpecParseError {
+  const line = /line (\d+)\)?$/.exec(message)?.[1];
+  const diagnostic: Diagnostic = { severity: 'error', code: 'syntax', message };
+  if (line !== undefined) diagnostic.line = Number(line);
+  return new SpecParseError(
+    `${uri ?? 'The document'} is not a valid protobuf file: ${message}`,
+    [diagnostic],
+    uri,
+  );
 }
 
 async function loadImports(

@@ -61,9 +61,12 @@ async function parse(source: SpecSource, context: ParseContext): Promise<ApiDocu
     refSiblings: false,
     containers: ['/components/schemas'],
   });
-  for (const [name, schema] of entries(get(get(root, 'components'), 'schemas'))) {
-    converter.define(schema, { uri: '', pointer: pointer('/components/schemas', name) });
-  }
+  converter.define(
+    entries(get(get(root, 'components'), 'schemas')).map(([name, schema]) => ({
+      schema,
+      at: { uri: '', pointer: pointer('/components/schemas', name) },
+    })),
+  );
   const reader = new Reader(documents, converter);
   const contents = version.startsWith('2.') ? reader.readV2() : reader.readV3();
   const info = get(root, 'info');

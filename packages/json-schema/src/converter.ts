@@ -10,6 +10,7 @@ import {
   type NamedType,
   type ObjectType,
   type Property,
+  type RefType,
   type ScalarName,
   type ScalarType,
   type TypeNode,
@@ -68,6 +69,12 @@ export class SchemaConverter {
   private readonly named = new Map<string, NamedType>();
   /** Location of a schema -> its type name. */
   private readonly names = new Map<string, string>();
+  /**
+   * Named types that have been referred to but not converted yet. Converting them only when their content is
+   * needed keeps long chains of references off the call stack, and makes the result independent of the type
+   * that happens to be reached first.
+   */
+  private readonly pending = new Map<string, () => void>();
   private readonly inProgress = new Set<string>();
   readonly diagnostics: Diagnostic[] = [];
 
@@ -94,19 +101,28 @@ export class SchemaConverter {
 
   /** Converts the schema at a position. The result is inline unless the schema is a plain reference. */
   convert(schema: unknown, at: Position): TypeNode {
+    const node = this.node(schema, at);
+    this.settle();
+    return node;
+  }
+
+  /** Converts schemas as named types and returns references to them. Claims all names before following references. */
+  define(definitions: Iterable<{ schema: unknown; at: Position; name?: string }>): RefType[] {
+    const references = Array.from(definitions, ({ schema, at, name }): RefType => {
+      return { kind: 'ref', name: this.register(schema, at, name) };
+    });
+    this.settle();
+    return references;
+  }
+
+  private node(schema: unknown, at: Position): TypeNode {
     if (schema === true || schema === undefined) return { kind: 'any' };
     if (schema === false) return { kind: 'never' };
     if (!isObject(schema)) {
       this.problem('invalid-schema', 'A schema must be an object or a boolean.', at);
       return { kind: 'any' };
     }
-    const node = this.combine(schema, at);
-    return this.annotate(node, schema, at);
-  }
-
-  /** Converts the schema at a position as a named type and returns a reference to it. */
-  define(schema: unknown, at: Position, preferredName?: string): TypeNode {
-    return { kind: 'ref', name: this.register(schema, at, preferredName) };
+    return this.annotate(this.combine(schema, at), schema, at);
   }
 
   // --- Named types ------------------------------------------------------------------------------------------
@@ -119,10 +135,18 @@ export class SchemaConverter {
     this.names.set(key, name);
     const entry: NamedType = { name, type: { kind: 'any' }, source: key };
     this.named.set(name, entry);
-    this.inProgress.add(name);
-    entry.type = this.convert(schema, at);
-    this.inProgress.delete(name);
+    this.pending.set(name, () => {
+      this.pending.delete(name);
+      this.inProgress.add(name);
+      entry.type = this.node(schema, at);
+      this.inProgress.delete(name);
+    });
     return name;
+  }
+
+  /** Converts everything that is still pending, including what turns up on the way. */
+  private settle(): void {
+    for (const convert of this.pending.values()) convert();
   }
 
   private nameFor(at: Position): string {
@@ -166,7 +190,7 @@ export class SchemaConverter {
     const own = this.ownKeywords(schema, at);
     if (own) parts.push(own);
     list(get(schema, 'allOf')).forEach((member, i) => {
-      const node = this.convert(member, { uri: at.uri, pointer: pointer(at.pointer, 'allOf', i) });
+      const node = this.node(member, { uri: at.uri, pointer: pointer(at.pointer, 'allOf', i) });
       // A member such as `{ description: "..." }` only annotates; `intersect` would discard it anyway.
       if (node.kind !== 'any' || node.opaque) parts.push(node);
     });
@@ -206,6 +230,7 @@ export class SchemaConverter {
   /** Replaces a reference to an object by its content, remembering which properties came from it. */
   private flatten(node: TypeNode): TypeNode | undefined {
     if (node.kind !== 'ref') return node;
+    this.pending.get(node.name)?.();
     if (this.inProgress.has(node.name)) return undefined;
     const target = this.named.get(node.name)?.type;
     if (!target) return undefined;
@@ -225,7 +250,7 @@ export class SchemaConverter {
     let nullable = false;
     const variants: TypeNode[] = [];
     members.forEach((member, i) => {
-      const node = this.convert(member, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) });
+      const node = this.node(member, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) });
       if (node.kind === 'never') {
         nullable ||= node.nullable === true;
         return;
@@ -397,12 +422,12 @@ export class SchemaConverter {
     const restKeyword = Array.isArray(items) ? 'additionalItems' : 'items';
     const node: TypeNode = {
       kind: 'array',
-      items: this.convert(rest, { uri: at.uri, pointer: pointer(at.pointer, restKeyword) }),
+      items: this.node(rest, { uri: at.uri, pointer: pointer(at.pointer, restKeyword) }),
     };
     if (Array.isArray(positional) && positional.length > 0) {
       const keyword = Array.isArray(items) ? 'items' : 'prefixItems';
       node.prefix = positional.map((item, i) =>
-        this.convert(item, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) }),
+        this.node(item, { uri: at.uri, pointer: pointer(at.pointer, keyword, i) }),
       );
     }
     const minItems = count(schema, 'minItems');
@@ -421,7 +446,7 @@ export class SchemaConverter {
       const position = { uri: at.uri, pointer: pointer(at.pointer, 'properties', name) };
       const property: Property = {
         name,
-        type: this.convert(value, position),
+        type: this.node(value, position),
         required: required.has(name),
         source: `${position.uri}#${position.pointer}`,
       };
@@ -449,12 +474,12 @@ export class SchemaConverter {
         additional === undefined || typeof additional === 'boolean'
           ? additional !== false
           : openWhenAny(
-              this.convert(additional, { uri: at.uri, pointer: pointer(at.pointer, 'additionalProperties') }),
+              this.node(additional, { uri: at.uri, pointer: pointer(at.pointer, 'additionalProperties') }),
             ),
     };
     const names = get(schema, 'propertyNames');
     if (names !== undefined) {
-      node.keys = this.convert(names, { uri: at.uri, pointer: pointer(at.pointer, 'propertyNames') });
+      node.keys = this.node(names, { uri: at.uri, pointer: pointer(at.pointer, 'propertyNames') });
     }
     const minProperties = count(schema, 'minProperties');
     if (minProperties) node.minProperties = minProperties;

@@ -37,9 +37,12 @@ export interface HttpContents {
 export function readOpenApi3(context: ReaderContext): HttpContents {
   const root = context.documents.root;
   const components = get(root, 'components');
-  for (const [name, schema] of entries(get(components, 'schemas'))) {
-    context.converter.define(schema, context.child(ROOT, 'components', 'schemas', name));
-  }
+  context.converter.define(
+    entries(get(components, 'schemas')).map(([name, schema]) => ({
+      schema,
+      at: context.child(ROOT, 'components', 'schemas', name),
+    })),
+  );
   const operations: Operation[] = [];
   const defaultSecurity = readSecurity(get(root, 'security')) ?? [];
 

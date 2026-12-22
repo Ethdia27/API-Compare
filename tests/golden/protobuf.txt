@@ -1,0 +1,31 @@
+failed, risk 100, recommends a major version
+breaking    critical  61  protobuf-wire-incompatible
+    example.payments.Money › units: Field `units` changed its wire type from `int64` to `sint64`
+    example.payments.Payments/Authorize (breaking), example.payments.Payments/Capture (breaking), example.payments.Payments/Watch (breaking)
+breaking    critical  61  protobuf-wire-incompatible
+    example.payments.Payment › created_at: Field `created_at` changed its wire type from `int64` to `string`
+    example.payments.Payments/Authorize (breaking), example.payments.Payments/Capture (breaking), example.payments.Payments/Watch (breaking)
+breaking    critical  46  enum-value-renumbered
+    example.payments.Status: Enum value `"STATUS_FAILED"` changed its number from `3` to `4`
+    example.payments.Payments/Authorize (breaking), example.payments.Payments/Capture (breaking), example.payments.Payments/Watch (breaking)
+breaking    critical  40  protobuf-field-renumbered
+    example.payments.PaymentEvent › sequence: Field `sequence` changed its number from `2` to `3`
+    example.payments.Payments/Watch (breaking)
+breaking    critical  40  grpc-streaming-changed
+    example.payments.Payments/Watch: `server streaming` of `example.payments.Payments/Watch` changed from `true` to `false`
+    example.payments.Payments/Watch (breaking)
+breaking    high      51  protobuf-field-removed
+    example.payments.Payment › failure_reason: Field `failure_reason` was removed
+    example.payments.Payments/Authorize (breaking), example.payments.Payments/Capture (breaking), example.payments.Payments/Watch (breaking)
+risky       medium    10  protobuf-field-renamed
+    example.payments.AuthorizeRequest › iban: Field `iban` was renamed to `bank_account`
+    example.payments.Payments/Authorize (risky)
+compatible  info       0  type-added
+    example.payments.Failure: Type `example.payments.Failure` was added
+    no operation
+compatible  info       0  response-field-added
+    example.payments.Payment › failure: Field `failure` was added
+    example.payments.Payments/Authorize (compatible), example.payments.Payments/Capture (compatible), example.payments.Payments/Watch (compatible)
+compatible  info       0  endpoint-added
+    example.payments.Payments/Refund: `example.payments.Payments/Refund` was added
+    example.payments.Payments/Refund (compatible)

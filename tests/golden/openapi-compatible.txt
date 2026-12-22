@@ -1,0 +1,22 @@
+passed, risk 0, recommends a minor version
+compatible  info       0  api-version-changed
+    API › version: API version changed from `1.4.0` to `1.5.0`
+    no operation
+compatible  info       0  optional-parameter-added
+    GET /orders › query parameter createdAfter: Optional query parameter `createdAfter` was added
+    GET /orders (compatible)
+compatible  info       0  endpoint-added
+    GET /orders/{orderId}/shipments: `GET /orders/{orderId}/shipments` was added
+    GET /orders/{orderId}/shipments (compatible)
+compatible  info       0  request-optional-field-added
+    NewOrder › giftMessage: Field `giftMessage` was added
+    POST /orders (compatible)
+compatible  info       0  request-constraint-relaxed
+    NewOrder › note: `maxLength` of field `note` changed from `500` to `1000`
+    POST /orders (compatible)
+compatible  info       0  response-field-added
+    Order › estimatedDelivery: Field `estimatedDelivery` was added
+    GET /orders (compatible), GET /orders/{orderId} (compatible), POST /orders (compatible)
+compatible  info       0  type-added
+    Shipment: Type `Shipment` was added
+    no operation

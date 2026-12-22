@@ -47,9 +47,12 @@ const FLOW_NAMES: Record<string, string> = {
 
 export function readSwagger2(context: ReaderContext): HttpContents {
   const root = context.documents.root;
-  for (const [name, schema] of entries(get(root, 'definitions'))) {
-    context.converter.define(schema, context.child(ROOT, 'definitions', name));
-  }
+  context.converter.define(
+    entries(get(root, 'definitions')).map(([name, schema]) => ({
+      schema,
+      at: context.child(ROOT, 'definitions', name),
+    })),
+  );
   const defaultSecurity = readSecurity(get(root, 'security')) ?? [];
   const operations: Operation[] = [];
   for (const [path, value] of entries(get(root, 'paths'))) {

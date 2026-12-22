@@ -129,6 +129,30 @@ describe('malformed and hostile input', () => {
   });
 });
 
+describe('types that refer to each other', () => {
+  const definitions = {
+    Base: { type: 'object', properties: { owner: { $ref: '#/$defs/Child' } } },
+    Child: { allOf: [{ $ref: '#/$defs/Base' }], properties: { name: { type: 'string' } } },
+  };
+
+  it('are converted alike whichever comes first', async () => {
+    const reversed = Object.fromEntries(Object.entries(definitions).reverse());
+    const [a, b] = [await parse({ $defs: definitions }), await parse({ $defs: reversed })];
+    const byName = (document: typeof a) => Object.fromEntries(document.types.map((t) => [t.name, t.type]));
+    expect(byName(b)).toEqual(byName(a));
+    expect(byName(a).Child).toMatchObject({ kind: 'object', composedOf: ['Base'] });
+  });
+
+  it('may inherit from each other without ending in a loop', async () => {
+    const cycle = {
+      A: { allOf: [{ $ref: '#/$defs/B' }], properties: { a: { type: 'string' } } },
+      B: { allOf: [{ $ref: '#/$defs/A' }], properties: { b: { type: 'string' } } },
+    };
+    expect((await parse({ $defs: cycle })).types.map((t) => t.name).sort()).toContain('A');
+    expect((await diff({ $defs: cycle }, { $defs: cycle })).changes).toEqual([]);
+  });
+});
+
 describe('documents', () => {
   it.each([
     ['a/b.yaml', './c.yaml', 'a/c.yaml'],
