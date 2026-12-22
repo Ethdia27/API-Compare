@@ -7,13 +7,17 @@ type Describable = Pick<Change, 'code' | 'location' | 'before' | 'after' | 'deta
   directions: Direction[];
 };
 
-const code = (value: JsonValue | undefined): string => `\`${String(value ?? '')}\``;
+/** Names come from the specification. A backtick or line break in one must not end the code span. */
+const code = (value: JsonValue | undefined): string =>
+  `\`${String(value ?? '')
+    .replaceAll('`', "'")
+    .replace(/\s+/g, ' ')}\``;
 
 /** States what changed in one sentence, without judging it. */
 export function describeChange(change: Describable): string {
   const { location, before, after, details } = change;
   const subject = subjectOf(location, change.directions);
-  const literal = (value: JsonValue | undefined): string => `\`${formatValue(value)}\``;
+  const literal = (value: JsonValue | undefined): string => code(formatValue(value));
   switch (change.code) {
     case 'api.version.changed':
       return `API version changed from ${code(before)} to ${code(after)}`;

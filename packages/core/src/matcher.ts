@@ -1,7 +1,7 @@
 import type { Category, Compatibility, Severity } from './classification.js';
 import { formatPath } from './facts.js';
 import type { Direction } from './ir.js';
-import type { Change } from './report.js';
+import { type Change, impactedOperations } from './report.js';
 import { globMatch } from './util.js';
 
 type OneOrMany<T> = T | readonly T[];
@@ -43,8 +43,8 @@ const list = <T>(value: OneOrMany<T>): readonly T[] => (Array.isArray(value) ? v
 
 /**
  * @param coverage How `operation` treats a change in a shared type. `any` matches when one affected operation
- *   does. `all` requires every affected operation to match, which is what suppression uses: ignoring
- *   `GET /internal/*` must not hide the effect the same change has on `GET /public`.
+ *   does. `all` requires every operation the change is not compatible for to match, which is what suppression
+ *   uses: ignoring `GET /internal/*` must not hide the effect the same change has on `GET /public`.
  */
 export function matchesChange(
   matcher: ChangeMatcher,
@@ -88,7 +88,7 @@ export function matchesChange(
   const labels =
     change.location.scope === 'operation'
       ? [change.location.label]
-      : change.affectedOperations.map((op) => op.label);
+      : (coverage === 'all' ? impactedOperations(change) : change.affectedOperations).map((op) => op.label);
   if (labels.length === 0) return false;
   const matches = (label: string): boolean => glob(matcher.operation, label);
   return coverage === 'all' ? labels.every(matches) : labels.some(matches);

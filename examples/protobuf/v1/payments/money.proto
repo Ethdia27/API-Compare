@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package example.payments;
+
+message Money {
+  int64 units = 1;
+  string currency = 2;
+}

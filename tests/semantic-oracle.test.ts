@@ -247,7 +247,7 @@ it('never calls a change harmless when a counter-example exists', { timeout: 60_
         }
       },
     ),
-    { numRuns: Number(process.env.ORACLE_RUNS ?? 1000), interruptAfterTimeLimit: 45_000 },
+    { numRuns: Number(process.env.ORACLE_RUNS ?? 1000), plugins: [fc.interruptAfterTimeLimit(45_000)] },
   );
   // Guards against a vacuous test in which everything is reported as breaking.
   expect(outcomes.harmless).toBeGreaterThan(300);

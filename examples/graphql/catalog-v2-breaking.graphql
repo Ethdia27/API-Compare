@@ -1,0 +1,73 @@
+"""
+Product catalogue.
+"""
+type Query {
+  product(id: ID!): Product
+  products(filter: ProductFilter, first: Int = 50, after: String): ProductConnection!
+  search(term: String!): [SearchResult!]!
+}
+
+type Mutation {
+  createProduct(input: CreateProductInput!): Product!
+  updateProduct(id: ID!, input: CreateProductInput!): Product!
+}
+
+type Subscription {
+  priceChanged(productId: ID!): Price!
+}
+
+interface Node {
+  id: ID!
+}
+
+type Product implements Node {
+  id: ID!
+  name: String!
+  description: String
+  price: Price
+  category: Category!
+  reviews(first: Int = 10, minRating: Int!): [Review!]!
+}
+
+type Price {
+  amount: Float!
+  currency: Currency!
+}
+
+type Category {
+  id: ID!
+  name: String!
+}
+
+type Review implements Node {
+  id: ID!
+  stars: Int!
+  body: String
+}
+
+union SearchResult = Product | Category | Review
+
+enum Currency {
+  EUR
+  USD
+  JPY
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  cursor: String
+}
+
+input ProductFilter {
+  category: ID
+  minPrice: Float
+  maxPrice: Float
+}
+
+input CreateProductInput {
+  name: String!
+  categoryId: ID!
+  sku: String!
+  price: Float!
+  currency: Currency = EUR
+}

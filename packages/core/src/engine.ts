@@ -1,4 +1,10 @@
-import { type Category, COMPATIBILITIES, compareClassifications, SEVERITIES } from './classification.js';
+import {
+  type Category,
+  COMPATIBILITIES,
+  type Compatibility,
+  compareClassifications,
+  SEVERITIES,
+} from './classification.js';
 import { describeChange } from './describe.js';
 import { type DiffOptions, diffDocuments, type OperationUsage } from './diff/index.js';
 import { DocumentIndex } from './document-index.js';
@@ -121,7 +127,7 @@ export function compareDocuments(
       assessments: entries.map((e) => e.assessment),
       details: fact.details,
       sources: fact.sources,
-      affectedOperations: affectedOperations(usages, labels),
+      affectedOperations: affectedOperations(entries, labels),
       risk: { score: 0, factors: [] },
       annotations: [],
     };
@@ -178,6 +184,9 @@ function applyPolicyRules(change: Change, policy: Policy): void {
     const compatibility = rule.set.compatibility ?? change.compatibility;
     const severity = rule.set.severity ?? defaultSeverity(change, compatibility);
     if (compatibility === change.compatibility && severity === change.severity) continue;
+    for (const op of change.affectedOperations) {
+      if (op.compatibility === change.compatibility) op.compatibility = compatibility;
+    }
     change.compatibility = compatibility;
     change.severity = severity;
     change.explanation = `${change.explanation} Reclassified by custom rule "${rule.id}": ${rule.reason}`;
@@ -240,19 +249,32 @@ function isErrorUsage(usage: string): boolean {
   return /^response ([45](\d\d|XX)|default)$/i.test(usage);
 }
 
+/** @param entries Sorted worst first, so the first entry that reaches an operation decides its verdict. */
 function affectedOperations(
-  usages: readonly OperationUsage[],
+  entries: readonly { assessment: Assessment; usages: readonly OperationUsage[] }[],
   labels: Map<string, string>,
 ): AffectedOperation[] {
-  const byId = new Map<string, Set<string>>();
-  for (const { operation, usage } of usages) {
-    const set = byId.get(operation) ?? new Set();
-    set.add(usage);
-    byId.set(operation, set);
+  const byId = new Map<string, { usages: Set<string>; compatibility: Compatibility }>();
+  for (const { assessment, usages } of entries) {
+    for (const { operation, usage } of usages) {
+      const known = byId.get(operation);
+      if (known) known.usages.add(usage);
+      else byId.set(operation, { usages: new Set([usage]), compatibility: assessment.compatibility });
+    }
   }
   return [...byId]
-    .map(([id, set]) => ({ id, label: labels.get(id) ?? id, usages: [...set].sort(compareStrings) }))
-    .sort((a, b) => compareStrings(a.label, b.label) || compareStrings(a.id, b.id));
+    .map(([id, { usages, compatibility }]) => ({
+      id,
+      label: labels.get(id) ?? id,
+      usages: [...usages].sort(compareStrings),
+      compatibility,
+    }))
+    .sort(
+      (a, b) =>
+        COMPATIBILITIES.indexOf(a.compatibility) - COMPATIBILITIES.indexOf(b.compatibility) ||
+        compareStrings(a.label, b.label) ||
+        compareStrings(a.id, b.id),
+    );
 }
 
 /** Worst first; ties are broken by content so that the order is reproducible. */

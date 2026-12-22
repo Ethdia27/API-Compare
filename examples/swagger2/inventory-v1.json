@@ -1,0 +1,68 @@
+{
+  "swagger": "2.0",
+  "info": { "title": "Inventory", "version": "2.1.0" },
+  "host": "inventory.example.com",
+  "basePath": "/api",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": { "key": { "type": "apiKey", "name": "X-Api-Key", "in": "header" } },
+  "security": [{ "key": [] }],
+  "paths": {
+    "/stock/{sku}": {
+      "get": {
+        "operationId": "getStock",
+        "parameters": [
+          { "name": "sku", "in": "path", "required": true, "type": "string" },
+          {
+            "name": "warehouses",
+            "in": "query",
+            "type": "array",
+            "items": { "type": "string" },
+            "collectionFormat": "csv"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Stock level", "schema": { "$ref": "#/definitions/Stock" } },
+          "404": { "description": "Unknown SKU", "schema": { "$ref": "#/definitions/Error" } }
+        }
+      },
+      "put": {
+        "operationId": "setStock",
+        "parameters": [
+          { "name": "sku", "in": "path", "required": true, "type": "string" },
+          { "name": "body", "in": "body", "schema": { "$ref": "#/definitions/StockUpdate" } }
+        ],
+        "responses": { "200": { "description": "Updated", "schema": { "$ref": "#/definitions/Stock" } } }
+      }
+    },
+    "/import": {
+      "post": {
+        "operationId": "importStock",
+        "consumes": ["multipart/form-data"],
+        "parameters": [
+          { "name": "file", "in": "formData", "type": "file", "required": true },
+          { "name": "dryRun", "in": "formData", "type": "boolean" }
+        ],
+        "responses": { "202": { "description": "Accepted" } }
+      }
+    }
+  },
+  "definitions": {
+    "Stock": {
+      "type": "object",
+      "required": ["sku", "available"],
+      "properties": {
+        "sku": { "type": "string" },
+        "available": { "type": "integer", "format": "int32" },
+        "reserved": { "type": "integer", "format": "int32" }
+      }
+    },
+    "StockUpdate": {
+      "type": "object",
+      "required": ["available"],
+      "properties": { "available": { "type": "integer", "format": "int32" }, "reason": { "type": "string" } }
+    },
+    "Error": { "type": "object", "properties": { "message": { "type": "string" } } }
+  }
+}

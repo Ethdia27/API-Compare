@@ -35,3 +35,5 @@ export {
 export { adviseVersion } from './semver.js';
 export * from './util.js';
 export * from './validate.js';
+export { VERSION } from './version.js';
+export * from './workspace.js';

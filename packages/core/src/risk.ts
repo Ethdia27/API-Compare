@@ -1,6 +1,13 @@
 import type { Compatibility, Severity } from './classification.js';
 import { type ChangeMatcher, matchesChange } from './matcher.js';
-import type { Change, ChangeRisk, RiskAssessment, RiskFactorScore, RiskLevel } from './report.js';
+import {
+  type Change,
+  type ChangeRisk,
+  impactedOperations,
+  type RiskAssessment,
+  type RiskFactorScore,
+  type RiskLevel,
+} from './report.js';
 import { compareStrings, plural } from './util.js';
 
 /** Adds (or subtracts) points for every change it matches. */
@@ -139,7 +146,7 @@ export function scoreChange(change: Change, config: RiskConfig): ChangeRisk {
     if (details.some(([key, value]) => change.details[key] !== value)) continue;
     factors.push({ factor: factor.id, points: factor.points, reason: factor.reason });
   }
-  const affected = change.affectedOperations.length;
+  const affected = impactedOperations(change).length;
   if (affected > 1) {
     const points = Math.min(
       config.blastRadius.max,

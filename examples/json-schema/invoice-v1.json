@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Invoice",
+  "type": "object",
+  "required": ["number", "lines", "issuedOn"],
+  "properties": {
+    "number": { "type": "string", "pattern": "^INV-[0-9]+$" },
+    "issuedOn": { "type": "string", "format": "date" },
+    "status": { "enum": ["draft", "sent", "paid"] },
+    "lines": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/line" } },
+    "discount": { "type": "number", "minimum": 0, "maximum": 100 },
+    "recipient": { "oneOf": [{ "$ref": "#/$defs/person" }, { "$ref": "#/$defs/company" }] }
+  },
+  "$defs": {
+    "line": {
+      "type": "object",
+      "required": ["text", "amount"],
+      "properties": {
+        "text": { "type": "string" },
+        "amount": { "type": "number" },
+        "taxRate": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "person": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+    "company": {
+      "type": "object",
+      "required": ["company"],
+      "properties": { "company": { "type": "string" }, "vatId": { "type": "string" } }
+    }
+  }
+}

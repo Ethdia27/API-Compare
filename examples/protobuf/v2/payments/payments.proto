@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package example.payments;
+
+import "payments/money.proto";
+
+service Payments {
+  rpc Authorize(AuthorizeRequest) returns (Payment);
+  rpc Capture(CaptureRequest) returns (Payment);
+  rpc Watch(WatchRequest) returns (PaymentEvent);
+  rpc Refund(CaptureRequest) returns (Payment);
+}
+
+message AuthorizeRequest {
+  string order_id = 1;
+  Money amount = 2;
+  oneof source {
+    string card_token = 3;
+    string bank_account = 4;
+  }
+}
+
+message CaptureRequest {
+  string payment_id = 1;
+  Money amount = 2;
+}
+
+message WatchRequest {
+  string order_id = 1;
+}
+
+message Payment {
+  string id = 1;
+  Status status = 2;
+  Money amount = 3;
+  string created_at = 4;
+  Failure failure = 6;
+}
+
+message PaymentEvent {
+  Payment payment = 1;
+  int32 sequence = 3;
+}
+
+message Failure {
+  string code = 1;
+  string message = 2;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_AUTHORIZED = 1;
+  STATUS_CAPTURED = 2;
+  STATUS_FAILED = 4;
+}

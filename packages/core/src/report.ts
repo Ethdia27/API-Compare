@@ -22,6 +22,8 @@ export interface AffectedOperation {
   label: string;
   /** How the operation reaches the change, for example `request` or `response 200`. */
   usages: string[];
+  /** Effect on this operation. A shared type can break one operation and leave another one unaffected. */
+  compatibility: Compatibility;
 }
 
 export interface RiskFactorScore {
@@ -76,6 +78,14 @@ export interface Change {
   risk: ChangeRisk;
   suppression?: Suppression;
   annotations: Annotation[];
+}
+
+/** Operations on which the change has the effect that made it noteworthy. All of them for compatible changes. */
+export function impactedOperations(
+  change: Pick<Change, 'compatibility' | 'affectedOperations'>,
+): AffectedOperation[] {
+  if (change.compatibility === 'compatible') return change.affectedOperations;
+  return change.affectedOperations.filter((op) => op.compatibility !== 'compatible');
 }
 
 export interface DocumentSummary {
