@@ -191,6 +191,26 @@ describe('workspaces', () => {
     { name: 'mail', status: 'failed', message: 'File not found.', dependsOn: [{ service: 'web' }] },
   ]);
 
+  it('does not claim that nothing changed when nothing was compared', () => {
+    const headline = (...services: Parameters<typeof combineReports>[0]) =>
+      renderReport(combineReports(services), 'markdown').split('\n')[0];
+    const same = compare(['id'], ['id']);
+    expect(headline({ name: 'a', status: 'new' })).toBe(
+      '## ✅ API compatibility: Nothing to compare with yet',
+    );
+    expect(headline({ name: 'a', status: 'new' }, { name: 'b', status: 'compared', report: same })).toBe(
+      '## ✅ API compatibility: No changes',
+    );
+    expect(headline({ name: 'a', status: 'failed' }, { name: 'b', status: 'compared', report: same })).toBe(
+      '## ❌ API compatibility: 1 service could not be compared',
+    );
+    const ignore = [{ match: { rule: '*' }, reason: 'Agreed.' }];
+    const accepted = compare(['id', 'name'], ['id'], {}, { ignore });
+    expect(headline({ name: 'a', status: 'compared', report: accepted })).toBe(
+      '## ✅ API compatibility: Only accepted changes',
+    );
+  });
+
   it('names consumers that are affected directly and indirectly', () => {
     expect(report.downstream).toEqual([
       {

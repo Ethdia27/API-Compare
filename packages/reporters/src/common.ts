@@ -3,6 +3,7 @@ import {
   type ComparisonReport,
   type Compatibility,
   impactedOperations,
+  plural,
   type ServiceResult,
   type WorkspaceReport,
 } from '@apicompare/core';
@@ -63,10 +64,14 @@ export function reachesFurther(change: Change): boolean {
 
 export function headline(report: AnyReport): string {
   const counts = report.summary.compatibility;
-  if (counts.breaking > 0)
-    return `${counts.breaking} breaking ${counts.breaking === 1 ? 'change' : 'changes'}`;
+  if (counts.breaking > 0) return plural(counts.breaking, 'breaking change');
+  if (isWorkspace(report) && report.summary.failed > 0)
+    return `${plural(report.summary.failed, 'service')} could not be compared`;
   if (counts.risky > 0)
     return `${counts.risky} ${counts.risky === 1 ? 'change needs' : 'changes need'} review`;
-  const rest = counts.behavioural + counts.compatible;
-  return rest === 0 ? 'No changes' : 'No breaking changes';
+  if (counts.behavioural + counts.compatible > 0) return 'No breaking changes';
+  if (report.summary.suppressed > 0) return 'Only accepted changes';
+  if (isWorkspace(report) && !report.services.some((s) => s.status === 'compared'))
+    return 'Nothing to compare with yet';
+  return 'No changes';
 }
