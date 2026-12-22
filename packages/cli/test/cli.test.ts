@@ -103,7 +103,7 @@ describe('diff', () => {
     expect(err).toContain("missing required argument 'new'");
     expect(await cli(['diff', V1, V1, '--fail-on', 'everything'])).toBe(2);
     expect(await cli(['diff', V1, path.join(examples, 'graphql/catalog-v1.graphql')])).toBe(2);
-    expect(err).toContain('Cannot compare');
+    expect(err).toContain('Versions in different formats cannot be compared');
   });
 });
 

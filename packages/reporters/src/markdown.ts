@@ -1,4 +1,5 @@
 import type { Change, ComparisonReport, Compatibility, ServiceResult } from '@apicompare/core';
+import { plural } from '@apicompare/core';
 import {
   type AnyReport,
   affectedSummary,
@@ -48,7 +49,7 @@ function render(report: AnyReport, rows: number, options: MarkdownOptions): stri
         const indirect =
           impact.indirect.length > 0 ? ` and, through it, ${impact.indirect.map(code).join(', ')}` : '';
         lines.push(
-          `- ${ICONS[impact.worst]} ${code(impact.consumer)}${indirect}: ${impact.changes.length} change(s) in ${code(impact.provider)}`,
+          `- ${ICONS[impact.worst]} ${code(impact.consumer)}${indirect}: ${plural(impact.changes.length, 'change')} in ${code(impact.provider)}`,
         );
       }
       lines.push('');
@@ -118,7 +119,7 @@ function renderReport(report: ComparisonReport, rows: number): string[] {
   const errors = [...report.old.diagnostics, ...report.new.diagnostics].filter((d) => d.severity === 'error');
   if (errors.length > 0) {
     lines.push(
-      `> ⚠️ ${errors.length} problem(s) in the specifications; the comparison may be incomplete. First: ${escapeText(errors[0]!.message)}`,
+      `> ⚠️ ${plural(errors.length, 'problem')} in the specifications; the comparison may be incomplete. First: ${escapeText(errors[0]!.message)}`,
       '',
     );
   }

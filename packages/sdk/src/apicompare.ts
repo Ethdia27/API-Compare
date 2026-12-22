@@ -12,6 +12,7 @@ import {
   type ParseContext,
   PluginRegistry,
   type Policy,
+  plural,
   type RiskOverrides,
   SpecParseError,
   type SpecSource,
@@ -24,6 +25,7 @@ import { protobufPlugin } from '@apicompare/protobuf';
 import { rulesPlugin } from '@apicompare/rules';
 import { bundleContext, recordingContext, type SpecBundle } from './bundle.js';
 import type { VerdictSettings } from './config.js';
+import type { LoadedSource } from './files.js';
 
 /** The plugins that make up a standard installation. */
 export const builtinPlugins: readonly ApiComparePlugin[] = [
@@ -48,7 +50,8 @@ export interface ParseOptions extends ParseContext {
 }
 
 /** A specification: its text, a source with a name, a bundle, or a document that is already parsed. */
-export type SpecInput = string | SpecSource | SpecBundle | ApiDocument;
+/** Text, text with a name, a complete bundle, the result of `loadFile` or `loadFromGit`, or a parsed document. */
+export type SpecInput = string | SpecSource | SpecBundle | LoadedSource | ApiDocument;
 
 export interface CompareSettings extends Omit<VerdictSettings, 'policy'> {
   /** Name of a registered policy, or a policy. Defaults to `standard`. */
@@ -78,6 +81,7 @@ export class ApiCompare {
     if (isDocument(input)) return input;
     const { format, ...context } = options;
     if (typeof input === 'string') return this.run({ content: input }, format, context);
+    if (isLoaded(input)) return this.run(input.source, format, { ...context, ...input.context });
     if (!isBundle(input)) return this.run(input, format, context);
     // What the bundle contains takes precedence. The caller's loader is not consulted: a bundle is complete.
     return this.run(input, input.format ?? format, { ...context, ...bundleContext(input) });
@@ -165,13 +169,15 @@ function assertNoErrors(document: ApiDocument): void {
   const errors = document.diagnostics.filter((d) => d.severity === 'error');
   if (errors.length === 0) return;
   throw new SpecParseError(
-    `${document.info.title || 'The specification'} ${document.info.version} contains ${errors.length} error(s): ${errors[0]!.message}`,
+    `${document.info.title || 'The specification'} ${document.info.version} contains ${plural(errors.length, 'error')}: ${errors[0]!.message}`,
     errors,
   );
 }
 
 const isDocument = (input: SpecInput): input is ApiDocument =>
   typeof input === 'object' && 'irVersion' in input;
+const isLoaded = (input: Exclude<SpecInput, string | ApiDocument>): input is LoadedSource =>
+  'source' in input;
 const isBundle = (input: SpecSource | SpecBundle): input is SpecBundle => 'files' in input;
 
 let shared: ApiCompare | undefined;

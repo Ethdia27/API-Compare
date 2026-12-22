@@ -15,6 +15,7 @@ import {
   loadFile,
   loadFromGit,
   Project,
+  plural,
   type RemoteComparison,
   type RemoteOrigin,
   type Rule,
@@ -383,7 +384,7 @@ export async function impact(
     return EXIT.ok;
   }
   io.out(
-    `${type} is used by ${result.allDependents.length} type(s) and ${result.operations.length} operation(s).\n`,
+    `${type} is used by ${plural(result.allDependents.length, 'type')} and ${plural(result.operations.length, 'operation')}.\n`,
   );
   if (result.directDependents.length > 0)
     io.out(`\nTypes that refer to it\n${table(result.directDependents.map((t) => [t]))}`);
@@ -481,7 +482,7 @@ export async function init(options: { force?: boolean }, io: Io): Promise<number
   });
   const text = configTemplate(services);
   await writeFile(file, text);
-  io.out(`Created ${CONFIG_FILES[0]} with ${services.length} service(s).\n`);
+  io.out(`Created ${CONFIG_FILES[0]} with ${plural(services.length, 'service')}.\n`);
   io.out('Next: "apicompare baseline save" stores the current state, "apicompare check" compares with it.\n');
   return EXIT.ok;
 }

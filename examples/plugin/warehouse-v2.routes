@@ -1,0 +1,4 @@
+api Warehouse 1.1
+type Shelf { id: string, weight?: string }
+GET /shelves/{shelfId} -> Shelf
+POST /shelves Shelf -> Shelf

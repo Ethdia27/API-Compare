@@ -198,6 +198,23 @@ describe('ignore rules', () => {
     expect(report.changes[0]!.suppression?.reason).toBeDefined();
   });
 
+  it('points out settings for rules that do not exist', () => {
+    const report = compare(before, after, {
+      now,
+      policy: {
+        name: 'custom',
+        rules: { 'endpoint-remved': 'risky', 'endpoint-*': 'risky', own: 'off' },
+        customRules: [
+          { id: 'own', match: { rule: 'nothing-like-it' }, set: { severity: 'low' }, reason: 'x' },
+        ],
+      },
+    });
+    expect(report.notices).toEqual([
+      expect.stringMatching(/no rule "endpoint-remved".* Did you mean "endpoint-removed"\?$/),
+      expect.stringMatching(/no rule "nothing-like-it".*no effect\.$/),
+    ]);
+  });
+
   it('does not hide a shared change that also affects operations outside the pattern', () => {
     const report = compare(before, after, {
       now,

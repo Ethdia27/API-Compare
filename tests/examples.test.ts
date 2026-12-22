@@ -2,13 +2,13 @@
  * Guards the verdicts users see. A difference in `tests/golden` is a change in behaviour: review it, mention it
  * in the changelog, and accept it with `pnpm test -u`.
  */
-import { compareSpecs, type Report } from '@apicompare/sdk';
+import { type ComparisonReport, compareSpecs, Project } from '@apicompare/sdk';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { EXAMPLES } from './examples.js';
 
-const lines = (report: Report): string =>
+const lines = (report: ComparisonReport): string =>
   [
     `${report.passed ? 'passed' : 'failed'}, risk ${report.risk.score}, recommends a ${report.version.recommended} version`,
     ...report.changes.map(
@@ -99,3 +99,39 @@ it.each(EXAMPLES.filter((e) => /\.(json|yaml)$/.test(e.old.uri)))(
     );
   },
 );
+
+describe('the example projects', () => {
+  const check = async (directory: string) => {
+    const cwd = new URL(`../examples/${directory}/`, import.meta.url).pathname;
+    return (await (await Project.load({ cwd })).check()).report;
+  };
+
+  it('workspace: judges each service by its own settings and finds the consumers', async () => {
+    const report = await check('workspace');
+    expect(report.services.map((s) => [s.name, s.status])).toEqual([
+      ['orders', 'compared'],
+      ['catalog', 'compared'],
+      ['payments', 'compared'],
+      ['storefront', 'compared'],
+    ]);
+    const [orders, catalog] = report.services.map((s) => s.report!);
+    expect(catalog!.policy).toMatch(/^lenient/);
+    expect(orders!.changes.filter((c) => c.suppression)).toHaveLength(1);
+    const scopes = orders!.changes.filter((c) => c.ruleId === 'permissions-added');
+    expect(new Set(scopes.map((c) => c.compatibility))).toEqual(new Set(['risky']));
+    expect(orders!.changes.find((c) => c.path === 'Money › amount')?.annotations).toHaveLength(1);
+    expect(report.downstream.map((d) => `${d.consumer} < ${d.provider}`)).toEqual([
+      'storefront < catalog',
+      'storefront < orders',
+    ]);
+  });
+
+  it('plugin: reads its own format and applies its own rule', async () => {
+    const { report } = (await check('plugin')).services[0]!;
+    expect(report!.changes.map((c) => c.ruleId)).toEqual([
+      'type-incompatible',
+      'api-version-changed',
+      'internal-field-removed',
+    ]);
+  });
+});

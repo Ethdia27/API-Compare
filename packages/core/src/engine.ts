@@ -7,6 +7,7 @@ import {
 } from './classification.js';
 import { describeChange } from './describe.js';
 import { type DiffOptions, diffDocuments, type OperationUsage } from './diff/index.js';
+import { nameSimilarity, spellingSimilarity } from './diff/similarity.js';
 import { DocumentIndex } from './document-index.js';
 import { type ChangeFact, formatLocation } from './facts.js';
 import { DEFAULT_THRESHOLDS, evaluateThresholds, type Thresholds } from './gate.js';
@@ -24,9 +25,17 @@ import {
   type Suppression,
 } from './report.js';
 import { assessRisk, type RiskOverrides, resolveRiskConfig, scoreChange } from './risk.js';
-import { assess, type Detector, defaultSeverity, type Policy, type Rule, RuleSet } from './rules.js';
+import {
+  assess,
+  type Detector,
+  defaultSeverity,
+  type Policy,
+  type Rule,
+  RuleSet,
+  UNCLASSIFIED_RULE,
+} from './rules.js';
 import { adviseVersion } from './semver.js';
-import { canonicalJson, compareStrings, hash64 } from './util.js';
+import { canonicalJson, compareStrings, globMatch, hash64 } from './util.js';
 
 /** Accepts matching changes. Suppressed changes stay in the report but do not count. */
 export interface IgnoreRule extends Suppression {
@@ -139,7 +148,10 @@ export function compareDocuments(
     changes.push(change);
   }
 
-  const notices = applyIgnoreRules(changes, options.ignore ?? [], options.now ?? new Date());
+  const notices = [
+    ...unknownRules(ruleSet, policy, [...(options.ignore ?? []), ...(options.annotations ?? [])]),
+    ...applyIgnoreRules(changes, options.ignore ?? [], options.now ?? new Date()),
+  ];
   for (const change of changes) {
     for (const { match, ...annotation } of options.annotations ?? []) {
       if (matchesChange(match, change)) change.annotations.push(annotation);
@@ -196,6 +208,27 @@ function applyPolicyRules(change: Change, policy: Policy): void {
       ...change.assessments.slice(1),
     ];
   }
+}
+
+/** A misspelt rule id would otherwise silently have no effect. */
+function unknownRules(
+  { rules }: RuleSet,
+  policy: Policy,
+  exceptions: readonly { match: ChangeMatcher }[],
+): string[] {
+  const custom = policy.customRules ?? [];
+  const known = [...rules, UNCLASSIFIED_RULE, ...custom].map((r) => r.id);
+  const used = [...custom, ...exceptions].flatMap(({ match }) => match.rule ?? []);
+  const unknown = new Set(
+    [...Object.keys(policy.rules ?? {}), ...used].filter((name) => !known.some((id) => globMatch(name, id))),
+  );
+  return [...unknown].map((name) => {
+    const similar = known
+      .map((id) => ({ id, score: Math.max(nameSimilarity(name, id), spellingSimilarity(name, id)) }))
+      .sort((a, b) => b.score - a.score || compareStrings(a.id, b.id))[0];
+    const hint = similar && similar.score >= 0.5 ? ` Did you mean "${similar.id}"?` : '';
+    return `There is no rule "${name}", so the settings for it have no effect.${hint}`;
+  });
 }
 
 function applyIgnoreRules(changes: readonly Change[], rules: readonly IgnoreRule[], now: Date): string[] {

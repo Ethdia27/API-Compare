@@ -97,7 +97,7 @@ ${
   report.downstream.length > 0 &&
   html`<h3>Affected consumers</h3><ul class="plain">${report.downstream.map(
     (d) =>
-      html`<li>${badge(d.worst, HEADINGS[d.worst])} <strong>${d.consumer}</strong> uses <strong>${d.provider}</strong> and is affected by ${d.changes.length} change(s)${d.indirect.length > 0 && html`<span class="muted">, which also reaches ${d.indirect.join(', ')}</span>`}</li>`,
+      html`<li>${badge(d.worst, HEADINGS[d.worst])} <strong>${d.consumer}</strong> uses <strong>${d.provider}</strong> and is affected by ${plural(d.changes.length, 'change')}${d.indirect.length > 0 && html`<span class="muted">, which also reaches ${d.indirect.join(', ')}</span>`}</li>`,
   )}</ul>`
 }
 </section>`;

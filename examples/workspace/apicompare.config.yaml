@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Ethdia27/API-Compare/main/docs/config.schema.json
+#
+# Several services in one repository: run "apicompare check" in this directory.
+# Baselines are files here so that the example works on its own. In a repository of yours, "git:origin/main" compares
+# with the main branch, and leaving "baseline" out compares with the version saved by "apicompare baseline save".
+version: 1
+
+policy: standard
+
+# Applies to every service.
+rules:
+  # We announce deprecations in the changelog, so they need no attention here.
+  field-deprecated: "off"
+
+customRules:
+  - id: scopes-are-announced
+    match: { rule: permissions-added }
+    set: { compatibility: risky, severity: medium }
+    reason: The gateway grants new scopes to existing clients during the migration period.
+
+services:
+  - name: orders
+    spec: ../openapi/orders-v2-breaking.yaml
+    baseline: ../openapi/orders-v1.yaml
+    ignore:
+      - match: { operation: "DELETE /orders/{orderId}" }
+        reason: Deprecated for a year. The access logs show no calls in the last 60 days.
+        approvedBy: orders-team
+        expires: 2099-12-31
+    annotations:
+      - match: { type: Money }
+        note: Amounts become strings because some currencies exceed the range of 32-bit integers.
+        author: orders-team
+
+  - name: catalog
+    spec: ../graphql/catalog-v2-breaking.graphql
+    baseline: ../graphql/catalog-v1.graphql
+    # Only used by our own apps, which are updated together.
+    policy: lenient
+
+  - name: payments
+    spec: ../protobuf/v2/payments/payments.proto
+    baseline: ../protobuf/v1/payments/payments.proto
+    importRoots: [../protobuf/v2]
+
+  - name: storefront
+    spec: ../openapi/orders-v1.5-compatible.yaml
+    baseline: ../openapi/orders-v1.yaml
+    # Changes of these services are reported as affecting the storefront, if it uses what changed.
+    dependsOn:
+      - catalog
+      - service: orders
+        operations: ["GET /orders*"]

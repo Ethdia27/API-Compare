@@ -5,6 +5,7 @@ import type {
   ServiceResult,
   WorkspaceReport,
 } from '@apicompare/core';
+import { plural } from '@apicompare/core';
 import {
   type AnyReport,
   affectedSummary,
@@ -147,7 +148,7 @@ function renderVerdict(report: ComparisonReport, { style, width }: Context): str
     if (errors.length === 0) continue;
     lines.push(
       style.yellow(
-        `${errors.length} problem(s) in ${clean(side.title)} ${clean(side.version)}; the comparison may be incomplete:`,
+        `${plural(errors.length, 'problem')} in ${clean(side.title)} ${clean(side.version)}; the comparison may be incomplete:`,
       ),
     );
     for (const d of errors.slice(0, 5))
@@ -165,7 +166,7 @@ function renderWorkspace(report: WorkspaceReport, { style }: Context): string {
   const { compatibility, services, failed } = report.summary;
   const lines = [
     style.bold('Workspace'),
-    `${services} service(s), ${failed} failed · ${compatibility.breaking} breaking, ${compatibility.risky} to review, ` +
+    `${plural(services, 'service')}, ${failed} failed · ${compatibility.breaking} breaking, ${compatibility.risky} to review, ` +
       `${compatibility.behavioural} behavioural, ${compatibility.compatible} compatible`,
   ];
   for (const impact of report.downstream) {
@@ -174,7 +175,7 @@ function renderWorkspace(report: WorkspaceReport, { style }: Context): string {
       impact.indirect.length > 0 ? `, and through it ${impact.indirect.map(clean).join(', ')}` : '';
     lines.push(
       paint(
-        `${clean(impact.consumer)} uses ${clean(impact.provider)} and is affected by ${impact.changes.length} change(s)${indirect}`,
+        `${clean(impact.consumer)} uses ${clean(impact.provider)} and is affected by ${plural(impact.changes.length, 'change')}${indirect}`,
       ),
     );
   }
