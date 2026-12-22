@@ -32,15 +32,17 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: Release
-          commit: Release
-          createGithubReleases: false
+          github-token: ${{ github.token }}
+          version-script: pnpm version-packages
+          publish-script: pnpm release
+          pr-title: Release
+          commit-message: Release
+          # All packages share one version, so there is one tag and one release, created below.
+          create-github-releases: false
+          push-git-tags: false
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
       - id: version
