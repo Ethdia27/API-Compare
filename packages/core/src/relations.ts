@@ -196,7 +196,7 @@ export class SubsetChecker {
     if (b.kind === 'intersection') return b.members.every((m) => this.check(a, m, assumed));
     if (a.kind === 'intersection') return a.members.some((m) => this.check(m, b, assumed));
     if (a.kind === 'enum' && b.kind === 'enum') return enumSubset(a, b);
-    if (a.kind === 'enum' && b.kind === 'scalar')
+    if (a.kind === 'enum' && b.kind === 'scalar' && b.name === undefined)
       return a.values.every((v) => valueMatchesScalar(v.value, b));
     if (a.kind === 'scalar' && b.kind === 'scalar') return scalarSubset(a, b);
     if (a.kind === 'array' && b.kind === 'array') return this.arraySubset(a, b, assumed);
