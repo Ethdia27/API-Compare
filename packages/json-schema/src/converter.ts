@@ -232,16 +232,19 @@ export class SchemaConverter {
     if (node.kind !== 'ref') return node;
     this.pending.get(node.name)?.();
     if (this.inProgress.has(node.name)) return undefined;
-    const target = this.named.get(node.name)?.type;
-    if (!target) return undefined;
-    if (target.kind === 'ref') return this.flatten(target);
-    if (target.kind !== 'object')
-      return target.kind === 'union' || target.kind === 'intersection' ? undefined : target;
-    return {
-      ...target,
-      properties: target.properties.map((p) => ({ ...p, declaredIn: p.declaredIn ?? node.name })),
-      composedOf: [...new Set([node.name, ...(target.composedOf ?? [])])],
-    };
+    let target = this.named.get(node.name)?.type;
+    if (target?.kind === 'ref') target = this.flatten(target);
+    else if (target?.kind === 'object') {
+      target = {
+        ...target,
+        properties: target.properties.map((p) => ({ ...p, declaredIn: p.declaredIn ?? node.name })),
+        composedOf: [...new Set([node.name, ...(target.composedOf ?? [])])],
+      };
+    }
+    if (!target || target.kind === 'union' || target.kind === 'intersection') return undefined;
+    // What was stated next to the reference applies in addition to its target.
+    if (node.nullable) target = { ...target, nullable: true };
+    return node.opaque ? withOpaque(target, node.opaque) : target;
   }
 
   private union(schema: JsonObject, keyword: 'oneOf' | 'anyOf', at: Position): TypeNode | undefined {

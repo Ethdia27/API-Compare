@@ -19,7 +19,13 @@ import {
 export function intersect(a: TypeNode, b: TypeNode): TypeNode | undefined {
   if (a.kind === 'any') return withOpaque(b, a);
   if (b.kind === 'any') return withOpaque(a, b);
-  if (a.kind === 'never' || b.kind === 'never') return nullability({ kind: 'never' }, a, b);
+  if (a.kind === 'never' || b.kind === 'never') {
+    const [never, other] = a.kind === 'never' ? [a, b] : [b, a];
+    // Only `null` can be left. Whether the other side accepts it is decided inside the types it refers to.
+    if (never.nullable && !other.nullable && ['ref', 'union', 'intersection'].includes(other.kind))
+      return undefined;
+    return nullability({ kind: 'never' }, a, b);
+  }
   let merged: TypeNode | undefined;
   if (a.kind === 'object' && b.kind === 'object') merged = intersectObjects(a, b);
   else if (a.kind === 'scalar' && b.kind === 'scalar') merged = intersectScalars(a, b);

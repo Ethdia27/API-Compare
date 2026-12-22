@@ -224,6 +224,18 @@ components:
     ]);
   });
 
+  it('honours nullable next to a reference inside allOf', async () => {
+    const pet = (nullable: string) =>
+      response(
+        `{ type: object, properties: { a: { allOf: [{ $ref: '#/components/schemas/P'${nullable} }, { type: object, nullable: true }] } } }`,
+      )
+        .replace('3.1.0', '3.0.3')
+        .concat('\ncomponents: { schemas: { P: { type: object, properties: { b: { type: string } } } } }');
+    expect((await diff(pet(''), pet(', nullable: true'))).map(([rule]) => rule)).toEqual([
+      'response-became-nullable',
+    ]);
+  });
+
   it('treats an equivalent spelling as equal', async () => {
     const pairs = [
       ['{ type: string, nullable: true }', '{ type: [string, "null"] }'],

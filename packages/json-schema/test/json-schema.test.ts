@@ -1,6 +1,6 @@
 import { compareDocuments, SpecParseError } from '@apicompare/core';
 import { createLocator, DocumentSet, jsonSchemaAdapter, resolveUri } from '@apicompare/json-schema';
-import { defaultRules } from '@apicompare/rules';
+import { defaultRules, strictPolicy } from '@apicompare/rules';
 import { describe, expect, it } from 'vitest';
 
 const parse = (schema: unknown, context = {}) =>
@@ -21,6 +21,53 @@ describe('json schema adapter', () => {
         assessments: [{ direction: 'input' }, { direction: 'output', compatibility: 'compatible' }],
       },
     ]);
+  });
+
+  it('judges a field added to a closed response by the policy', async () => {
+    const closed = (...names: string[]) => ({
+      type: 'object',
+      properties: Object.fromEntries(names.map((n) => [n, { type: 'string' }])),
+      additionalProperties: false,
+    });
+    const context = { schemaDirections: ['output' as const] };
+    const [before, after] = [await parse(closed('a'), context), await parse(closed('a', 'b'), context)];
+    const verdict = (options = {}) =>
+      compareDocuments(before, after, { rules: defaultRules, ...options }).changes.map((c) => [
+        c.ruleId,
+        c.compatibility,
+      ]);
+    expect(verdict()).toEqual([['response-field-added-to-closed-type', 'compatible']]);
+    expect(verdict({ policy: strictPolicy })).toEqual([['response-field-added-to-closed-type', 'breaking']]);
+  });
+
+  describe('combining a reference with other schemas in allOf', () => {
+    const shared = (type: object) => ({ $defs: { X: { type: 'object', ...type } } });
+    const X = { $ref: '#/$defs/X' };
+    const object = { type: 'object', properties: { b: { type: 'string' } } };
+    const rules = async (before: object, after: object) =>
+      (await diff(before, after, { schemaDirections: ['output'] })).changes
+        .filter((c) => c.compatibility !== 'compatible')
+        .map((c) => c.ruleId);
+
+    it('notices that only null is left, but was not accepted before', async () => {
+      const document = (type: object) => ({
+        ...shared(type),
+        allOf: [
+          { type: 'object', properties: { p: X } },
+          { type: 'object', properties: { p: { type: 'null' } } },
+        ],
+      });
+      expect(await rules(document({}), document({ type: ['string', 'null'] }))).not.toEqual([]);
+      expect(await rules(document({}), document({}))).toEqual([]);
+    });
+
+    it('keeps constraints the model cannot express that stand next to the reference', async () => {
+      const document = (name: string) => ({
+        ...shared({}),
+        allOf: [{ ...X, not: { required: [name] } }, object],
+      });
+      expect(await rules(document('y'), document('z'))).toEqual(['unsupported-constraint-changed']);
+    });
   });
 
   it('can be told which way the data flows', async () => {
