@@ -14,7 +14,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['packages/*/test/**/*.test.ts', 'tests/**/*.test.ts'],
-          exclude: ['**/*.perf.test.ts', '**/node_modules/**'],
+          exclude: ['**/*.perf.test.ts', '**/*.e2e.test.ts', '**/node_modules/**'],
         },
       },
       {
@@ -25,6 +25,18 @@ export default defineConfig({
           include: ['tests/**/*.perf.test.ts'],
           testTimeout: 60_000,
           fileParallelism: false,
+        },
+      },
+      {
+        resolve,
+        ssr,
+        // The tests build on each other, like the steps of a person using the dashboard.
+        test: {
+          name: 'e2e',
+          include: ['tests/**/*.e2e.test.ts'],
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+          bail: 1,
         },
       },
     ],

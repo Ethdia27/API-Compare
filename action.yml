@@ -25,12 +25,12 @@ inputs:
     description: Fail when the risk score exceeds this value (0 to 100).
   comment:
     description: Keep a comment with the results on the pull request. Needs the permission "pull-requests" write.
-    default: 'true'
+    default: "true"
   comment-key:
     description: Distinguishes the comments of several jobs in one pull request.
   annotations:
     description: Mark changes in the files of the pull request.
-    default: 'true'
+    default: "true"
   report-html:
     description: Write an HTML report to this file.
   report-json:
@@ -43,7 +43,7 @@ inputs:
     description: Write a Markdown report to this file.
   working-directory:
     description: Directory to run in, relative to the repository.
-    default: '.'
+    default: "."
   token:
     description: Token for the comment.
     default: ${{ github.token }}

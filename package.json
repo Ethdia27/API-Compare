@@ -17,7 +17,9 @@
     "build": "tsc -b && pnpm --filter @apicompare/dashboard build && pnpm --filter @apicompare/server bundle:dashboard",
     "build:packages": "tsc -b",
     "typecheck": "tsc -b && tsc -p tsconfig.test.json --noEmit && pnpm --filter @apicompare/dashboard typecheck",
+    "demo": "node scripts/demo.mjs",
     "test": "vitest run --project unit",
+    "test:e2e": "vitest run --project e2e",
     "test:perf": "vitest run --project perf",
     "test:watch": "vitest --project unit",
     "lint": "biome check .",
@@ -49,6 +51,7 @@
     "ajv": "8.20.0",
     "esbuild": "0.28.2",
     "fast-check": "5.0.1",
+    "playwright": "1.63.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vitest": "5.1.2"
