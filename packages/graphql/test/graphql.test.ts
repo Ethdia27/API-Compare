@@ -1,4 +1,4 @@
-import { type ComparisonReport, compareDocuments, SpecParseError } from '@apicompare/core';
+import { type ApiDocument, type ComparisonReport, compareDocuments, SpecParseError } from '@apicompare/core';
 import { graphqlAdapter } from '@apicompare/graphql';
 import { defaultRules } from '@apicompare/rules';
 import * as fc from 'fast-check';
@@ -146,6 +146,49 @@ const arbitrarySchema = (() => {
 })();
 
 describe('agreement with the reference implementation', () => {
+  // Random schemas differ in many places, and one breaking change hides a wrong verdict on another. So every
+  // possible change of a single type is tried as well.
+  const wrapped = (names: string[]) =>
+    names.flatMap((n) => [n, `${n}!`, `[${n}]`, `[${n}!]`, `[${n}]!`, `[${n}!]!`]);
+  const outputs = wrapped(['Int', 'Float', 'String', 'ID', 'Boolean', 'Color', 'Url', 'User', 'Pet', 'Node']);
+  const inputs = wrapped(['Int', 'Float', 'String', 'ID', 'Boolean', 'Color', 'Shade', 'Url', 'Filter']);
+  it.each<[string, string[], (type: string) => string]>([
+    ['result', outputs, (type) => `type T { f: ${type} }`],
+    ['argument', inputs, (type) => `type T { f(a: ${type}): ID }`],
+    ['input field', inputs, (type) => `input I { a: ${type} }`],
+  ])(
+    'judges every change of the type of a %s like graphql-js does',
+    { timeout: 60_000 },
+    async (_name, types, use) => {
+      const schema = (type: string) => `
+      type Query { id: ID }
+      interface Node { id: ID! }
+      type User implements Node { id: ID! }
+      union Pet = User
+      input Filter { q: String }
+      enum Color { RED }
+      enum Shade { RED DARK }
+      scalar Url
+      ${use(type)}`;
+      const parsed = new Map(types.map((t) => [t, buildSchema(schema(t))]));
+      const documents = new Map<string, ApiDocument>();
+      for (const t of types) documents.set(t, await parse(schema(t)));
+      const wrong: string[] = [];
+      for (const before of types) {
+        for (const after of types) {
+          const expected = findBreakingChanges(parsed.get(before)!, parsed.get(after)!).length > 0;
+          const report = compareDocuments(documents.get(before)!, documents.get(after)!, {
+            rules: defaultRules,
+          });
+          const actual = report.summary.compatibility.breaking > 0;
+          if (actual !== expected)
+            wrong.push(`${before} → ${after}: ${expected ? 'breaking' : 'not breaking'}`);
+        }
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
   it('finds a breaking change exactly when graphql-js does', async () => {
     let breaking = 0;
     await fc.assert(
@@ -172,7 +215,7 @@ describe('agreement with the reference implementation', () => {
           `graphql-js: ${expected.map((e) => e.description)} | apicompare: ${actual.map((c) => c.title)}`,
         ).toBe(expected.length > 0);
       }),
-      { numRuns: 600 },
+      { numRuns: Number(process.env.ORACLE_RUNS ?? 600) },
     );
     expect(breaking).toBeGreaterThan(50);
   });

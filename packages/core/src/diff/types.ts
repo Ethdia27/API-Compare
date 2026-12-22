@@ -384,7 +384,9 @@ function compareScalarWithEnum(
       valueMatchesScalar(v.value, scalar) ||
       (cursor.textual && scalar.scalar === 'string' && typeof v.value !== 'object'),
   );
-  const relation = covered ? (becameEnum ? 'narrowed' : 'widened') : 'incompatible';
+  // Named scalars (GraphQL) are nominal: a variable declared as the enum cannot be used where `String` is expected.
+  const comparable = covered && scalar.name === undefined;
+  const relation = comparable ? (becameEnum ? 'narrowed' : 'widened') : 'incompatible';
   emitTypeChange(ctx, before, after, relation, cursor);
 }
 
