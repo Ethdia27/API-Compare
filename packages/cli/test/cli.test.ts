@@ -137,6 +137,9 @@ describe('project workflow', () => {
         await cli(['accept', id, '--reason', 'Agreed with all consumers.', '--expires', '2999-01-01']),
       ).toBe(0);
     }
+    expect(await readFile(path.join(cwd, 'apicompare.config.yaml'), 'utf8')).toContain(
+      `ignore:\n  - match:\n      id: ${breaking[0].id}\n    reason: Agreed with all consumers.\n`,
+    );
     expect(await cli(['check'])).toBe(0);
     expect(out).toContain(`Accepted (${breaking.length})`);
 

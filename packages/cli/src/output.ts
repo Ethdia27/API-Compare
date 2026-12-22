@@ -93,17 +93,10 @@ export function verdictSettings(options: VerdictOptions): VerdictSettings {
   if (options.includeDocs) settings.includeDocumentation = true;
   if (options.strict) settings.strict = true;
   if (options.failOn !== undefined || options.maxRisk !== undefined) {
-    // `--fail-on` states the complete expectation, so limits from the configuration are lifted first.
-    const cleared = { maxBreaking: undefined, maxRisky: undefined, maxBehavioural: undefined };
     settings.thresholds = {
-      ...(options.failOn !== undefined && {
-        ...cleared,
-        failOnSeverity: undefined,
-        ...(options.failOn === 'none' && { maxRiskScore: undefined }),
-        ...thresholdsFor(options.failOn),
-      }),
+      ...(options.failOn !== undefined && thresholdsFor(options.failOn)),
       ...(options.maxRisk !== undefined && { maxRiskScore: options.maxRisk }),
-    } as NonNullable<VerdictSettings['thresholds']>;
+    };
   }
   return settings;
 }

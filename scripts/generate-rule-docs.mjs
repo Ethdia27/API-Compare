@@ -30,7 +30,8 @@ const lines = [
   'in both, and has exactly one classification. Any of them can be overridden by its id, see',
   '[configuration](configuration.md#rules).',
   '',
-  'The columns show the classification of the `standard` policy, and where the other policies deviate from it.',
+  'Each entry shows the classification in the `standard` policy, the direction the rule is limited to, the policies that',
+  'deviate from it, and the change codes it applies to.',
   '',
   '| Policy | Intended for |',
   '| --- | --- |',
@@ -50,6 +51,7 @@ for (const [title, belongs] of FORMATS) {
       `**${rule.compatibility}**, ${rule.severity}`,
       ...(rule.direction ? [rule.direction === 'input' ? 'requests' : 'responses'] : []),
       ...deviations(rule.id),
+      `\`${rule.codes.join('`, `')}\``,
     ];
     lines.push(`### ${rule.id}`, '', rule.summary, '', facts.join(' · '), '');
     // Explanations that depend on the change are only available as functions.

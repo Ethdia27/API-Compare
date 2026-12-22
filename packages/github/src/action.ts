@@ -133,11 +133,7 @@ function readSettings(input: (name: string) => string | undefined): VerdictSetti
     ) {
       throw new Error('The input "fail-on" must be breaking, risky, behavioural or none.');
     }
-    settings.thresholds = {
-      // Explicitly undefined values lift the limits of the configuration file.
-      ...({ maxBreaking: undefined, maxRisky: undefined, maxBehavioural: undefined } as object),
-      ...thresholdsFor(failOn as Compatibility | 'none'),
-    };
+    settings.thresholds = thresholdsFor(failOn as Compatibility | 'none');
   }
   if (maxRisk !== undefined) {
     const score = Number(maxRisk);

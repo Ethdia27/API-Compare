@@ -10,7 +10,7 @@ import { type DiffOptions, diffDocuments, type OperationUsage } from './diff/ind
 import { nameSimilarity, spellingSimilarity } from './diff/similarity.js';
 import { DocumentIndex } from './document-index.js';
 import { type ChangeFact, formatLocation } from './facts.js';
-import { DEFAULT_THRESHOLDS, evaluateThresholds, type Thresholds } from './gate.js';
+import { evaluateThresholds, type Thresholds } from './gate.js';
 import type { ApiDocument, Direction } from './ir.js';
 import { type ChangeMatcher, matchesChange } from './matcher.js';
 import {
@@ -161,7 +161,7 @@ export function compareDocuments(
   changes.sort(compareChanges);
 
   const risk = assessRisk(changes, riskConfig);
-  const violations = evaluateThresholds(changes, risk, options.thresholds ?? DEFAULT_THRESHOLDS);
+  const violations = evaluateThresholds(changes, risk, options.thresholds ?? {});
   return {
     schemaVersion: REPORT_SCHEMA_VERSION,
     old: summariseDocument(oldDocument),

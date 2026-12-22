@@ -302,8 +302,19 @@ describe('verdict', () => {
     expect(violated({ thresholds: thresholdsFor('none') })).toEqual([]);
     expect(violated({ thresholds: thresholdsFor('risky') })).toEqual(['maxBreaking', 'maxRisky']);
     expect(violated({ thresholds: { maxBreaking: 1 } })).toEqual([]);
-    expect(violated({ thresholds: { maxRiskScore: 10 } })).toEqual(['maxRiskScore']);
-    expect(violated({ thresholds: { failOnSeverity: 'critical' } })).toEqual(['failOnSeverity']);
+    expect(violated({ thresholds: { maxBreaking: null } })).toEqual([]);
+    expect(violated({ thresholds: { maxBreaking: null, maxRiskScore: 10 } })).toEqual(['maxRiskScore']);
+    expect(violated({ thresholds: { maxBreaking: null, failOnSeverity: 'critical' } })).toEqual([
+      'failOnSeverity',
+    ]);
+  });
+
+  it('keeps the limit on breaking changes when only another one is set', () => {
+    for (const thresholds of [{ maxRiskScore: 100 }, { maxRisky: 5 }, { failOnSeverity: null }]) {
+      expect(compare(before, after, { thresholds }).violations.map((v) => v.threshold)).toEqual([
+        'maxBreaking',
+      ]);
+    }
   });
 
   it('recommends a version bump and notices an insufficient one', () => {

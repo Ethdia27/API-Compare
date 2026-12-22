@@ -277,13 +277,19 @@ export async function appendIgnoreRule(
   } else if (/\.ya?ml$/.test(file)) {
     const { parseDocument, isSeq } = await import('yaml');
     const document = parseDocument(text);
-    if (isSeq(document.get('ignore'))) document.addIn(['ignore'], document.createNode(rule));
-    else document.set('ignore', document.createNode([rule]));
+    const list = document.get('ignore');
+    if (isSeq(list)) {
+      // `ignore: []` is written inline, which is no style for the entries that follow.
+      if (list.items.length === 0) list.flow = false;
+      list.add(document.createNode(rule));
+    } else {
+      document.set('ignore', document.createNode([rule]));
+    }
     updated = document.toString();
   } else {
     throw new ConfigError(`${path.basename(file)} is a program. Add the ignore rule by hand.`);
   }
-  parseConfig(updated.trim().startsWith('{') ? JSON.parse(updated) : parseYaml(updated), path.basename(file));
+  parseConfig(parseYaml(updated), path.basename(file));
   await writeFile(file, updated);
 }
 

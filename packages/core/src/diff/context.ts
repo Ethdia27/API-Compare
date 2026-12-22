@@ -48,7 +48,7 @@ export class DiffContext {
     };
   }
 
-  /** Type names are part of the contract in at least one of the documents. */
+  /** Type names are part of the contract. */
   get nominal(): boolean {
     return this.old.document.semantics.nominalTypes && this.new.document.semantics.nominalTypes;
   }

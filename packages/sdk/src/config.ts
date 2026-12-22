@@ -84,13 +84,14 @@ export const annotationSchema = z.strictObject({
 
 const count = z.number().int().min(0);
 
+/** `null` lifts a limit, including the default of no breaking changes. */
 export const thresholdsSchema = z
   .strictObject({
-    maxBreaking: count,
-    maxRisky: count,
-    maxBehavioural: count,
-    maxRiskScore: z.number().min(0).max(100),
-    failOnSeverity: severity,
+    maxBreaking: count.nullable(),
+    maxRisky: count.nullable(),
+    maxBehavioural: count.nullable(),
+    maxRiskScore: z.number().min(0).max(100).nullable(),
+    failOnSeverity: severity.nullable(),
   })
   .partial();
 

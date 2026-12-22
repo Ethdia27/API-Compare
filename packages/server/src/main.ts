@@ -16,7 +16,7 @@ Commands:
   create-token --team <slug> --name <name> --role <${ROLES.join('|')}>
                                          create a token for a team and print it
 
-Configuration is read from environment variables. See docs/self-hosting.md.
+Configuration is read from environment variables. See docs/server.md.
 `;
 
 export async function main(args: string[], env: Record<string, string | undefined>): Promise<void> {

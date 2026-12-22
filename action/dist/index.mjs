@@ -33815,7 +33815,7 @@ var DiffContext = class {
       output: new SubsetChecker(this.new, this.old)
     };
   }
-  /** Type names are part of the contract in at least one of the documents. */
+  /** Type names are part of the contract. */
   get nominal() {
     return this.old.document.semantics.nominalTypes && this.new.document.semantics.nominalTypes;
   }
@@ -34383,6 +34383,8 @@ function compareProperties(ctx, before, after, cursor) {
         property: property.name,
         required: property.required,
         hasDefault: property.type.default !== void 0,
+        /** The old schema ruled out properties it does not list. */
+        ...before.additional === false && { excludedBefore: true },
         ...property.tag !== void 0 && {
           tag: property.tag,
           reusesReserved: isReserved(before.reserved, property.name, property.tag)
@@ -35442,17 +35444,22 @@ function usageResolver(ctx) {
 }
 
 // packages/core/src/gate.ts
-var DEFAULT_THRESHOLDS = { maxBreaking: 0 };
+var DEFAULT_MAX_BREAKING = 0;
 function evaluateThresholds(changes, risk, thresholds) {
   const active = changes.filter((c) => c.suppression === void 0);
   const violations = [];
+  const {
+    maxBreaking = DEFAULT_MAX_BREAKING,
+    maxRiskScore = null,
+    failOnSeverity: severity2 = null
+  } = thresholds;
   const limits = [
-    ["maxBreaking", "breaking", thresholds.maxBreaking],
+    ["maxBreaking", "breaking", maxBreaking],
     ["maxRisky", "risky", thresholds.maxRisky],
     ["maxBehavioural", "behavioural", thresholds.maxBehavioural]
   ];
   for (const [threshold, compatibility2, limit] of limits) {
-    if (limit === void 0) continue;
+    if (limit === void 0 || limit === null) continue;
     const actual = active.filter((c) => c.compatibility === compatibility2).length;
     if (actual > limit) {
       violations.push({
@@ -35463,16 +35470,15 @@ function evaluateThresholds(changes, risk, thresholds) {
       });
     }
   }
-  if (thresholds.maxRiskScore !== void 0 && risk.score > thresholds.maxRiskScore) {
+  if (maxRiskScore !== null && risk.score > maxRiskScore) {
     violations.push({
       threshold: "maxRiskScore",
-      limit: thresholds.maxRiskScore,
+      limit: maxRiskScore,
       actual: risk.score,
-      message: `Risk score ${risk.score} exceeds the limit of ${thresholds.maxRiskScore}.`
+      message: `Risk score ${risk.score} exceeds the limit of ${maxRiskScore}.`
     });
   }
-  const severity2 = thresholds.failOnSeverity;
-  if (severity2 !== void 0) {
+  if (severity2 !== null) {
     const actual = active.filter(
       (c) => c.compatibility !== "compatible" && isAtLeast(c.severity, severity2)
     ).length;
@@ -35488,12 +35494,13 @@ function evaluateThresholds(changes, risk, thresholds) {
   return violations;
 }
 function thresholdsFor(level) {
-  if (level === "none") return {};
-  const index = COMPATIBILITIES.indexOf(level);
+  const limit = (kind) => level !== "none" && COMPATIBILITIES.indexOf(kind) <= COMPATIBILITIES.indexOf(level) ? 0 : null;
   return {
-    maxBreaking: 0,
-    ...index >= 1 && { maxRisky: 0 },
-    ...index >= 2 && { maxBehavioural: 0 }
+    maxBreaking: limit("breaking"),
+    maxRisky: limit("risky"),
+    maxBehavioural: limit("behavioural"),
+    failOnSeverity: null,
+    ...level === "none" && { maxRiskScore: null }
   };
 }
 
@@ -35905,7 +35912,7 @@ function compareDocuments(oldDocument, newDocument, options) {
   }
   changes.sort(compareChanges);
   const risk = assessRisk(changes, riskConfig);
-  const violations = evaluateThresholds(changes, risk, options.thresholds ?? DEFAULT_THRESHOLDS);
+  const violations = evaluateThresholds(changes, risk, options.thresholds ?? {});
   return {
     schemaVersion: REPORT_SCHEMA_VERSION,
     old: summariseDocument(oldDocument),
@@ -37302,7 +37309,12 @@ function toJsonValue(value) {
 function intersect(a, b) {
   if (a.kind === "any") return withOpaque(b, a);
   if (b.kind === "any") return withOpaque(a, b);
-  if (a.kind === "never" || b.kind === "never") return nullability({ kind: "never" }, a, b);
+  if (a.kind === "never" || b.kind === "never") {
+    const [never2, other] = a.kind === "never" ? [a, b] : [b, a];
+    if (never2.nullable && !other.nullable && ["ref", "union", "intersection"].includes(other.kind))
+      return void 0;
+    return nullability({ kind: "never" }, a, b);
+  }
   let merged;
   if (a.kind === "object" && b.kind === "object") merged = intersectObjects(a, b);
   else if (a.kind === "scalar" && b.kind === "scalar") merged = intersectScalars(a, b);
@@ -37640,16 +37652,18 @@ var SchemaConverter = class {
     if (node2.kind !== "ref") return node2;
     this.pending.get(node2.name)?.();
     if (this.inProgress.has(node2.name)) return void 0;
-    const target = this.named.get(node2.name)?.type;
-    if (!target) return void 0;
-    if (target.kind === "ref") return this.flatten(target);
-    if (target.kind !== "object")
-      return target.kind === "union" || target.kind === "intersection" ? void 0 : target;
-    return {
-      ...target,
-      properties: target.properties.map((p) => ({ ...p, declaredIn: p.declaredIn ?? node2.name })),
-      composedOf: [.../* @__PURE__ */ new Set([node2.name, ...target.composedOf ?? []])]
-    };
+    let target = this.named.get(node2.name)?.type;
+    if (target?.kind === "ref") target = this.flatten(target);
+    else if (target?.kind === "object") {
+      target = {
+        ...target,
+        properties: target.properties.map((p) => ({ ...p, declaredIn: p.declaredIn ?? node2.name })),
+        composedOf: [.../* @__PURE__ */ new Set([node2.name, ...target.composedOf ?? []])]
+      };
+    }
+    if (!target || target.kind === "union" || target.kind === "intersection") return void 0;
+    if (node2.nullable) target = { ...target, nullable: true };
+    return node2.opaque ? withOpaque2(target, node2.opaque) : target;
   }
   union(schema, keyword, at) {
     const members2 = list2(get(schema, keyword));
@@ -39570,6 +39584,7 @@ var strictPolicy = {
   description: "For public APIs with unknown clients. Anything that could break a strict or generated client is breaking.",
   rules: {
     "response-enum-value-added": "breaking",
+    "response-field-added-to-closed-type": "breaking",
     "response-variant-added": "breaking",
     "response-constraint-relaxed": "breaking",
     "response-additional-fields-allowed": "breaking",
@@ -40207,6 +40222,18 @@ var properties = [
     severity: "info",
     summary: "An optional field was added to the request.",
     explanation: "Requests without the field stay valid."
+  },
+  {
+    id: "response-field-added-to-closed-type",
+    codes: ["property.added"],
+    direction: "output",
+    // GraphQL clients only receive the fields they ask for.
+    when: (fact, { format }) => fact.details.excludedBefore === true && format !== "graphql",
+    compatibility: "compatible",
+    severity: "low",
+    summary: "A field was added to a response type that used to exclude fields it does not list.",
+    explanation: "Most clients ignore fields they do not know. Those that validate responses against the old schema will reject them.",
+    suggestion: "Leave out `additionalProperties: false` in response types to announce that fields may be added."
   },
   {
     id: "response-field-added",
@@ -60859,11 +60886,11 @@ var annotationSchema = external_exports.strictObject({
 });
 var count2 = external_exports.number().int().min(0);
 var thresholdsSchema = external_exports.strictObject({
-  maxBreaking: count2,
-  maxRisky: count2,
-  maxBehavioural: count2,
-  maxRiskScore: external_exports.number().min(0).max(100),
-  failOnSeverity: severity
+  maxBreaking: count2.nullable(),
+  maxRisky: count2.nullable(),
+  maxBehavioural: count2.nullable(),
+  maxRiskScore: external_exports.number().min(0).max(100).nullable(),
+  failOnSeverity: severity.nullable()
 }).partial();
 var points = external_exports.number().min(-100).max(100);
 var riskSchema = external_exports.strictObject({
@@ -61782,11 +61809,7 @@ function readSettings(input2) {
     if (failOn !== "none" && (failOn === "compatible" || !COMPATIBILITIES.includes(failOn))) {
       throw new Error('The input "fail-on" must be breaking, risky, behavioural or none.');
     }
-    settings.thresholds = {
-      // Explicitly undefined values lift the limits of the configuration file.
-      ...{ maxBreaking: void 0, maxRisky: void 0, maxBehavioural: void 0 },
-      ...thresholdsFor(failOn)
-    };
+    settings.thresholds = thresholdsFor(failOn);
   }
   if (maxRisk !== void 0) {
     const score = Number(maxRisk);

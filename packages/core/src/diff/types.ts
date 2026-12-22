@@ -594,6 +594,8 @@ function compareProperties(ctx: DiffContext, before: ObjectType, after: ObjectTy
         property: property.name,
         required: property.required,
         hasDefault: property.type.default !== undefined,
+        /** The old schema ruled out properties it does not list. */
+        ...(before.additional === false && { excludedBefore: true }),
         ...(property.tag !== undefined && {
           tag: property.tag,
           reusesReserved: isReserved(before.reserved, property.name, property.tag),

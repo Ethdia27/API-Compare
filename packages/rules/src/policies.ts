@@ -12,6 +12,7 @@ export const strictPolicy: Policy = {
     'For public APIs with unknown clients. Anything that could break a strict or generated client is breaking.',
   rules: {
     'response-enum-value-added': 'breaking',
+    'response-field-added-to-closed-type': 'breaking',
     'response-variant-added': 'breaking',
     'response-constraint-relaxed': 'breaking',
     'response-additional-fields-allowed': 'breaking',

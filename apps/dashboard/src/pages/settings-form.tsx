@@ -60,7 +60,7 @@ export function SettingsForm({
                 type="number"
                 min={0}
                 max={key === 'maxRiskScore' ? 100 : undefined}
-                placeholder={inherited}
+                placeholder={thresholds[key] === null ? 'no limit' : inherited}
                 value={thresholds[key] ?? ''}
                 onChange={(e) => {
                   const next = { ...thresholds };

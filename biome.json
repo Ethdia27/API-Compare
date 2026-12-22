@@ -44,9 +44,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "apps/dashboard/src/styles.css"
-      ],
+      "includes": ["apps/dashboard/src/styles.css"],
       "linter": {
         "rules": {
           "style": {

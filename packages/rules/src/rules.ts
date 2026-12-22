@@ -620,6 +620,20 @@ const properties: Rule[] = [
     explanation: 'Requests without the field stay valid.',
   },
   {
+    id: 'response-field-added-to-closed-type',
+    codes: ['property.added'],
+    direction: 'output',
+    // GraphQL clients only receive the fields they ask for.
+    when: (fact, { format }) => fact.details.excludedBefore === true && format !== 'graphql',
+    compatibility: 'compatible',
+    severity: 'low',
+    summary: 'A field was added to a response type that used to exclude fields it does not list.',
+    explanation:
+      'Most clients ignore fields they do not know. Those that validate responses against the old schema will reject them.',
+    suggestion:
+      'Leave out `additionalProperties: false` in response types to announce that fields may be added.',
+  },
+  {
     id: 'response-field-added',
     codes: ['property.added'],
     direction: 'output',
