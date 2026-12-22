@@ -1,0 +1,19 @@
+failed, risk 100, recommends a major version
+breaking    critical  70  endpoint-renamed
+    receive stock.commands: `receive stock.commands` was replaced by `receive inventory.commands`
+    receive stock.commands (breaking)
+breaking    high      50  request-field-became-required
+    receive inventory.commands › request › payload.warehouse: Field `payload.warehouse` became required
+    receive inventory.commands (breaking)
+breaking    high      45  response-type-widened
+    Money › amount: Field `amount` changed type from `integer` to `number`
+    send orders.placed (breaking)
+breaking    medium    35  response-optional-field-removed
+    send orders.placed › message › payload.customerEmail: Field `payload.customerEmail` was removed
+    send orders.placed (breaking)
+compatible  info       0  api-version-changed
+    API › version: API version changed from `1.0.0` to `1.1.0`
+    no operation
+compatible  info       0  response-field-added
+    send orders.placed › message › payload.customerId: Field `payload.customerId` was added
+    send orders.placed (compatible)

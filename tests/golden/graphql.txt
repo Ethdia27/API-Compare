@@ -1,0 +1,37 @@
+failed, risk 100, recommends a major version
+breaking    high      58  required-parameter-added
+    Product › reviews(minRating): Required argument `minRating` was added
+    Mutation.createProduct (breaking), Query.product (breaking), Query.products (breaking), Query.search (breaking)
+breaking    high      53  graphql-field-removed
+    Review › rating: Field `rating` was removed
+    Mutation.createProduct (breaking), Query.product (breaking), Query.products (breaking), Query.search (breaking)
+breaking    high      50  request-required-field-added
+    CreateProductInput › sku: Required field `sku` was added
+    Mutation.createProduct (breaking)
+breaking    high      49  request-enum-value-removed
+    Currency: Enum value `"GBP"` was removed from type `Currency`
+    Mutation.createProduct (breaking), Query.product (breaking), Query.products (breaking), Query.search (breaking), Subscription.priceChanged (breaking)
+breaking    high      45  deprecated-endpoint-removed
+    Mutation.archiveProduct: `Mutation.archiveProduct` was removed
+    Mutation.archiveProduct (breaking)
+breaking    high      38  interface-removed
+    Category: Type `Category` no longer implements `Node`
+    Mutation.createProduct (breaking), Query.product (breaking), Query.products (breaking), Query.search (breaking)
+breaking    high      38  response-became-nullable
+    Product › price: Field `price` can now be null
+    Mutation.createProduct (breaking), Query.product (breaking), Query.products (breaking), Query.search (breaking)
+risky       medium    19  response-enum-value-added
+    Currency: Enum value `"JPY"` was added to type `Currency`
+    Mutation.createProduct (risky), Query.product (risky), Query.products (risky), Query.search (risky), Subscription.priceChanged (risky)
+risky       medium    10  response-variant-added
+    SearchResult: Variant `Review` was added to type `SearchResult`
+    Query.search (risky)
+behavioural medium     6  request-default-changed
+    Query.products › argument parameter first: Default of argument `first` changed from `20` to `50`
+    Query.products (behavioural)
+compatible  info       0  endpoint-added
+    Mutation.updateProduct: `Mutation.updateProduct` was added
+    Mutation.updateProduct (compatible)
+compatible  info       0  response-field-added
+    Review › stars: Field `stars` was added
+    Mutation.createProduct (compatible), Query.product (compatible), Query.products (compatible), Query.search (compatible)

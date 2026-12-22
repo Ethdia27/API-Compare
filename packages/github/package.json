@@ -1,0 +1,42 @@
+{
+  "name": "@apicompare/github",
+  "version": "0.1.0",
+  "description": "GitHub pull-request integration and Action for APICompare.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ethdia27/API-Compare.git",
+    "directory": "packages/github"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@apicompare/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@apicompare/core": "workspace:*",
+    "@apicompare/reporters": "workspace:*",
+    "@apicompare/sdk": "workspace:*"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "apicompare",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic, explainable API compatibility analysis for OpenAPI, Swagger, GraphQL, Protocol Buffers, JSON Schema and AsyncAPI.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ethdia27/API-Compare.git"
+  },
+  "scripts": {
+    "build": "tsc -b && pnpm --filter @apicompare/dashboard build && pnpm --filter @apicompare/server bundle:dashboard",
+    "build:packages": "tsc -b",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json --noEmit && pnpm --filter @apicompare/dashboard typecheck",
+    "demo": "node scripts/demo.mjs",
+    "test": "vitest run --project unit",
+    "test:e2e": "vitest run --project e2e",
+    "test:perf": "vitest run --project perf",
+    "test:watch": "vitest --project unit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "clean": "tsc -b --clean",
+    "docs:rules": "node scripts/generate-rule-docs.mjs",
+    "docs:licenses": "node scripts/generate-third-party-notices.mjs",
+    "openapi:export": "node packages/server/dist/export-openapi.js",
+    "action:build": "node scripts/build-action.mjs",
+    "generate": "pnpm docs:rules && pnpm docs:licenses && pnpm openapi:export && pnpm action:build",
+    "changeset": "changeset",
+    "version-packages": "changeset version && node scripts/sync-version.mjs && pnpm install --lockfile-only && pnpm build && pnpm generate",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@apicompare/asyncapi": "workspace:*",
+    "@apicompare/cli": "workspace:*",
+    "@apicompare/core": "workspace:*",
+    "@apicompare/github": "workspace:*",
+    "@apicompare/graphql": "workspace:*",
+    "@apicompare/json-schema": "workspace:*",
+    "@apicompare/openapi": "workspace:*",
+    "@apicompare/protobuf": "workspace:*",
+    "@apicompare/reporters": "workspace:*",
+    "@apicompare/rules": "workspace:*",
+    "@apicompare/sdk": "workspace:*",
+    "@apicompare/server": "workspace:*",
+    "@biomejs/biome": "2.6.11",
+    "@changesets/cli": "3.2.0",
+    "@types/node": "22.19.3",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "fast-check": "5.0.1",
+    "playwright": "1.63.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}

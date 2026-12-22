@@ -1,0 +1,28 @@
+name: Wrong or missing verdict
+description: A change is classified incorrectly, explained poorly or not found at all.
+labels: [verdict]
+body:
+  - type: textarea
+    id: specs
+    attributes:
+      label: Both versions of the specification
+      description: As small as possible. Remove anything confidential.
+    validations: { required: true }
+  - type: textarea
+    id: actual
+    attributes:
+      label: What APICompare reports
+      description: The output of "apicompare diff old new --verbose".
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and how a client would notice
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of "apicompare --version".
+    validations: { required: true }

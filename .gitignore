@@ -1,0 +1,15 @@
+node_modules/
+dist/
+!action/dist/
+*.tsbuildinfo
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+apicompare-report.*
+packages/server/public/

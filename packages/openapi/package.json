@@ -1,0 +1,41 @@
+{
+  "name": "@apicompare/openapi",
+  "version": "0.1.0",
+  "description": "OpenAPI 3.0, OpenAPI 3.1 and Swagger 2.0 adapter for APICompare.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ethdia27/API-Compare.git",
+    "directory": "packages/openapi"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@apicompare/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@apicompare/core": "workspace:*",
+    "@apicompare/json-schema": "workspace:*"
+  }
+}

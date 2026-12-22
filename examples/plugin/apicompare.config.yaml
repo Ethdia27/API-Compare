@@ -1,0 +1,7 @@
+# Run "apicompare check" in this directory.
+version: 1
+plugins: [./routes-plugin.mjs]
+services:
+  - name: warehouse
+    spec: warehouse-v2.routes
+    baseline: warehouse-v1.routes

@@ -1,0 +1,59 @@
+asyncapi: 3.0.0
+info:
+  title: Order events
+  version: 1.1.0
+servers:
+  production:
+    host: broker.example.com:9092
+    protocol: kafka
+channels:
+  orderPlaced:
+    address: orders.placed
+    messages:
+      orderPlaced:
+        $ref: "#/components/messages/OrderPlaced"
+  stockCommands:
+    address: inventory.commands
+    messages:
+      reserve:
+        $ref: "#/components/messages/ReserveStock"
+operations:
+  publishOrderPlaced:
+    action: send
+    channel:
+      $ref: "#/channels/orderPlaced"
+  handleStockCommand:
+    action: receive
+    channel:
+      $ref: "#/channels/stockCommands"
+components:
+  messages:
+    OrderPlaced:
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          correlationId: { type: string }
+      payload:
+        type: object
+        required: [orderId, total]
+        properties:
+          orderId: { type: string, format: uuid }
+          total: { $ref: "#/components/schemas/Money" }
+          customerId: { type: string }
+    ReserveStock:
+      contentType: application/json
+      payload:
+        type: object
+        required: [sku, quantity, warehouse]
+        properties:
+          sku: { type: string }
+          quantity: { type: integer, minimum: 1 }
+          warehouse: { type: string }
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number }
+        currency: { type: string }

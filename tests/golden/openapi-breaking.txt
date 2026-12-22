@@ -1,0 +1,88 @@
+failed, risk 100, recommends a major version
+breaking    critical  70  endpoint-renamed
+    GET /customers/{customerId}: `GET /customers/{customerId}` was replaced by `GET /accounts/{customerId}`
+    GET /customers/{customerId} (breaking)
+breaking    high      53  type-incompatible
+    Money › amount: Field `amount` changed type from `integer` to `string`
+    GET /orders (breaking), GET /orders/{orderId} (breaking), GET /orders/{orderId}/receipt (breaking), POST /orders (breaking)
+breaking    high      50  permissions-added
+    GET /accounts/{customerId} › security: Additional permissions are required: `orders:list`
+    GET /accounts/{customerId} (breaking)
+breaking    high      50  permissions-added
+    GET /orders › security: Additional permissions are required: `orders:list`
+    GET /orders (breaking)
+breaking    high      50  permissions-added
+    GET /orders/{orderId} › security: Additional permissions are required: `orders:list`
+    GET /orders/{orderId} (breaking)
+breaking    high      50  permissions-added
+    GET /orders/{orderId}/receipt › security: Additional permissions are required: `orders:list`
+    GET /orders/{orderId}/receipt (breaking)
+breaking    high      50  request-required-field-added
+    NewOrder › channel: Required field `channel` was added
+    POST /orders (breaking)
+breaking    high      50  request-field-became-required
+    PostalAddress › postcode: Field `postcode` became required
+    POST /orders (breaking), GET /accounts/{customerId} (compatible), GET /orders (compatible), GET /orders/{orderId} (compatible)
+breaking    high      45  deprecated-endpoint-removed
+    DELETE /orders/{orderId}: `DELETE /orders/{orderId}` was removed
+    DELETE /orders/{orderId} (breaking)
+breaking    high      40  request-enum-value-removed
+    OrderStatus: Enum value `"shipped"` was removed from type `OrderStatus`
+    GET /orders (breaking), GET /orders/{orderId} (compatible), POST /orders (compatible)
+breaking    high      30  response-became-nullable
+    Customer › email: Field `email` can now be null
+    GET /accounts/{customerId} (breaking)
+breaking    high      30  response-media-type-removed
+    GET /orders/{orderId}/receipt › response 200 (application/pdf): Response media type `application/pdf` was removed
+    GET /orders/{orderId}/receipt (breaking)
+breaking    medium    41  response-optional-field-removed
+    Order › trackingUrl: Field `trackingUrl` was removed
+    GET /orders (breaking), GET /orders/{orderId} (breaking), POST /orders (breaking)
+breaking    medium    20  request-constraint-tightened
+    GET /orders › query parameter limit: `maximum` of query parameter `limit` changed from `100` to `50`
+    GET /orders (breaking)
+risky       medium    16  response-enum-value-added
+    OrderStatus: Enum value `"refunded"` was added to type `OrderStatus`
+    GET /orders (risky), GET /orders/{orderId} (risky), POST /orders (risky)
+risky       medium    16  response-enum-value-added
+    OrderStatus: Enum value `"dispatched"` was added to type `OrderStatus`
+    GET /orders (risky), GET /orders/{orderId} (risky), POST /orders (risky)
+risky       medium    16  response-enum-value-added
+    Problem › code: Enum value `"invalid_request"` was added to field `code`
+    GET /accounts/{customerId} (risky), GET /orders (risky), POST /orders (risky)
+risky       medium    10  error-response-removed
+    GET /orders/{orderId} › response 404: Response `404` was removed
+    GET /orders/{orderId} (risky)
+behavioural medium     6  request-default-changed
+    GET /orders › query parameter limit: Default of query parameter `limit` changed from `20` to `10`
+    GET /orders (behavioural)
+behavioural low        3  error-response-added
+    GET /orders/{orderId} › response 410: Response `410` was added
+    GET /orders/{orderId} (behavioural)
+compatible  low        0  response-enum-value-removed
+    Problem › code: Enum value `"invalid"` was removed from field `code`
+    GET /accounts/{customerId} (compatible), GET /orders (compatible), POST /orders (compatible)
+compatible  info       0  api-version-changed
+    API › version: API version changed from `1.4.0` to `1.6.0`
+    no operation
+compatible  info       0  schema-renamed
+    Address: Type `Address` was renamed to `PostalAddress`
+    no operation
+compatible  info       0  optional-parameter-added
+    GET /orders › query parameter createdAfter: Optional query parameter `createdAfter` was added
+    GET /orders (compatible)
+compatible  info       0  endpoint-added
+    GET /orders/{orderId}/shipments: `GET /orders/{orderId}/shipments` was added
+    GET /orders/{orderId}/shipments (compatible)
+compatible  info       0  request-optional-field-added
+    NewOrder › giftMessage: Field `giftMessage` was added
+    POST /orders (compatible)
+compatible  info       0  request-constraint-relaxed
+    NewOrder › note: `maxLength` of field `note` changed from `500` to `1000`
+    POST /orders (compatible)
+compatible  info       0  response-field-added
+    Order › estimatedDelivery: Field `estimatedDelivery` was added
+    GET /orders (compatible), GET /orders/{orderId} (compatible), POST /orders (compatible)
+compatible  info       0  type-added
+    Shipment: Type `Shipment` was added
+    no operation

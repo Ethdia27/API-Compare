@@ -1,0 +1,25 @@
+failed, risk 95, recommends a major version
+breaking    high      50  request-field-became-required
+    (root) › status: Field `status` became required
+    no operation
+breaking    high      50  request-field-became-required
+    company › vatId: Field `vatId` became required
+    no operation
+breaking    high      45  request-type-narrowed
+    line › amount: Field `amount` changed type from `number` to `integer`
+    no operation
+breaking    high      45  request-field-rejected
+    line › taxRate: Field `taxRate` was removed
+    no operation
+breaking    high      40  request-enum-value-removed
+    (root) › status: Enum value `"paid"` was removed from field `status`
+    no operation
+breaking    medium    20  request-constraint-tightened
+    (root) › discount: `maximum` of field `discount` changed from `100` to `50`
+    no operation
+risky       medium    10  constraint-changed
+    (root) › number: `pattern` of field `number` changed from `"^INV-[0-9]+$"` to `"^INV-[0-9]{6}$"`
+    no operation
+risky       medium    10  response-enum-value-added
+    (root) › status: Enum value `"settled"` was added to field `status`
+    no operation

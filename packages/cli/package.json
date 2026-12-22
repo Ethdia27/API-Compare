@@ -1,0 +1,49 @@
+{
+  "name": "@apicompare/cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for APICompare.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ethdia27/API-Compare.git",
+    "directory": "packages/cli"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@apicompare/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@apicompare/core": "workspace:*",
+    "@apicompare/reporters": "workspace:*",
+    "@apicompare/rules": "workspace:*",
+    "@apicompare/sdk": "workspace:*",
+    "commander": "15.1.0",
+    "picocolors": "1.1.1"
+  },
+  "bin": {
+    "apicompare": "./bin/apicompare.js"
+  }
+}

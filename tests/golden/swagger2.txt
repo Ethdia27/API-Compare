@@ -1,0 +1,52 @@
+failed, risk 100, recommends a major version
+breaking    critical  60  authentication-method-removed
+    GET /stock/{sku} › security: Authentication with `key` is no longer accepted
+    GET /stock/{sku} (breaking)
+breaking    critical  60  authentication-method-removed
+    POST /import › security: Authentication with `key` is no longer accepted
+    POST /import (breaking)
+breaking    critical  60  authentication-method-removed
+    PUT /stock/{sku} › security: Authentication with `key` is no longer accepted
+    PUT /stock/{sku} (breaking)
+breaking    high      50  request-required-field-added
+    POST /import › request (multipart/form-data) › mode: Required field `mode` was added
+    POST /import (breaking)
+breaking    high      50  request-body-became-required
+    PUT /stock/{sku} › request: The request body became required
+    PUT /stock/{sku} (breaking)
+breaking    high      30  parameter-serialization-changed
+    GET /stock/{sku} › query parameter warehouses: Serialisation of query parameter `warehouses` changed from `form` to `pipeDelimited`
+    GET /stock/{sku} (breaking)
+breaking    medium    39  response-optional-field-removed
+    Stock › reserved: Field `reserved` was removed
+    GET /stock/{sku} (breaking), PUT /stock/{sku} (breaking)
+breaking    medium    35  response-optional-field-removed
+    Error › message: Field `message` was removed
+    GET /stock/{sku} (breaking)
+breaking    medium    24  response-format-widened
+    Stock › available: Field `available` changed format from `int32` to `int64`
+    GET /stock/{sku} (breaking), PUT /stock/{sku} (breaking)
+risky       medium    10  request-field-removed
+    POST /import › request (multipart/form-data) › dryRun: Field `dryRun` was removed
+    POST /import (risky)
+compatible  info       0  security-scheme-added
+    API › bearer: Security scheme `bearer` was added
+    no operation
+compatible  info       0  security-scheme-removed
+    API › key: Security scheme `key` was removed
+    no operation
+compatible  info       0  api-version-changed
+    API › version: API version changed from `2.1.0` to `2.2.0`
+    no operation
+compatible  info       0  response-field-added
+    Error › error: Field `error` was added
+    GET /stock/{sku} (compatible)
+compatible  info       0  authentication-method-added
+    GET /stock/{sku} › security: Authentication with `bearer(stock)` is now also accepted
+    GET /stock/{sku} (compatible)
+compatible  info       0  authentication-method-added
+    POST /import › security: Authentication with `bearer(stock)` is now also accepted
+    POST /import (compatible)
+compatible  info       0  authentication-method-added
+    PUT /stock/{sku} › security: Authentication with `bearer(stock)` is now also accepted
+    PUT /stock/{sku} (compatible)

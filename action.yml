@@ -1,0 +1,77 @@
+name: APICompare
+description: Finds breaking API changes in pull requests. Supports OpenAPI, Swagger, GraphQL, Protocol Buffers, JSON Schema and AsyncAPI.
+author: The APICompare contributors
+branding:
+  icon: git-pull-request
+  color: blue
+inputs:
+  config:
+    description: Configuration file. Found automatically by default.
+  services:
+    description: Names or globs of the services to check, separated by commas or spaces. All by default.
+  spec:
+    description: Path of a single specification, for repositories without a configuration file.
+  name:
+    description: Display name for "spec".
+  against:
+    description: >-
+      What to compare with: stored, stored:<label>, git:<ref>, git:<ref>:<path> or a file.
+      In pull requests this is the base commit by default, elsewhere the baseline of each service.
+  policy:
+    description: Policy to classify changes with.
+  fail-on:
+    description: Fail on changes of this kind or worse. One of breaking, risky, behavioural, none.
+  max-risk:
+    description: Fail when the risk score exceeds this value (0 to 100).
+  comment:
+    description: Keep a comment with the results on the pull request. Needs the permission "pull-requests" write.
+    default: "true"
+  comment-key:
+    description: Distinguishes the comments of several jobs in one pull request.
+  annotations:
+    description: Mark changes in the files of the pull request.
+    default: "true"
+  report-html:
+    description: Write an HTML report to this file.
+  report-json:
+    description: Write a JSON report to this file.
+  report-sarif:
+    description: Write a SARIF report to this file, for GitHub code scanning.
+  report-junit:
+    description: Write a JUnit report to this file.
+  report-markdown:
+    description: Write a Markdown report to this file.
+  working-directory:
+    description: Directory to run in, relative to the repository.
+    default: "."
+  token:
+    description: Token for the comment.
+    default: ${{ github.token }}
+outputs:
+  passed:
+    description: Whether every threshold was met.
+  breaking:
+    description: Number of breaking changes.
+  risky:
+    description: Number of changes that need review.
+  behavioural:
+    description: Number of behavioural changes.
+  compatible:
+    description: Number of compatible changes.
+  risk-score:
+    description: Highest risk score of any service, 0 to 100.
+  risk-level:
+    description: none, low, medium, high or critical.
+  report-html:
+    description: Absolute path of the HTML report.
+  report-json:
+    description: Absolute path of the JSON report.
+  report-sarif:
+    description: Absolute path of the SARIF report.
+  report-junit:
+    description: Absolute path of the JUnit report.
+  report-markdown:
+    description: Absolute path of the Markdown report.
+runs:
+  using: node24
+  main: action/dist/index.mjs
